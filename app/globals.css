@@ -170,3 +170,13 @@
   .disp-notes { flex: none; min-height: 30mm; grid-template-columns: 20mm 4mm 1fr; }
   .disp-notes > div { border-left: 0; }
 }
+
+/* Filter periode dashboard */
+.periodbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 17px}
+.periodlabel{font-size:11px;font-weight:700;color:#8b98a9;margin-right:2px}
+.periodbtn{border:1px solid var(--line);background:#fff;color:#5c6b80;border-radius:20px;padding:7px 13px;font:600 11px 'DM Sans';cursor:pointer}
+.periodbtn:hover{background:#f1f7fc;color:#1769aa}
+.periodbtn.active{background:#1769aa;border-color:#1769aa;color:#fff}
+.rangefields{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#718096}
+.rangefields input{border:1px solid #dfe6ee;border-radius:7px;padding:6px 8px;font:11px 'DM Sans';color:#263b57;background:#fff}
+@media print{.periodbar{display:none!important}}
