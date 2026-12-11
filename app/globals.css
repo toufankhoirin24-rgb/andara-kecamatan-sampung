@@ -172,11 +172,18 @@
 }
 
 /* Filter periode dashboard */
-.periodbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 17px}
-.periodlabel{font-size:11px;font-weight:700;color:#8b98a9;margin-right:2px}
-.periodbtn{border:1px solid var(--line);background:#fff;color:#5c6b80;border-radius:20px;padding:7px 13px;font:600 11px 'DM Sans';cursor:pointer}
-.periodbtn:hover{background:#f1f7fc;color:#1769aa}
-.periodbtn.active{background:#1769aa;border-color:#1769aa;color:#fff}
-.rangefields{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#718096}
-.rangefields input{border:1px solid #dfe6ee;border-radius:7px;padding:6px 8px;font:11px 'DM Sans';color:#263b57;background:#fff}
+.periodbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 18px}
+.periodlabel{display:inline-flex;align-items:center;gap:6px;font:700 10px 'DM Sans',sans-serif;letter-spacing:1.2px;text-transform:uppercase;color:#9aa6b5}
+.periodtabs{display:inline-flex;gap:2px;padding:4px;background:#eaeff5;border-radius:12px;max-width:100%;overflow-x:auto}
+.periodbtn{border:0;background:transparent;color:#5c6b80;padding:7px 15px;border-radius:9px;font:600 12px 'DM Sans',sans-serif;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}
+.periodbtn:hover{color:#1769aa}
+.periodbtn.active{background:#fff;color:#1769aa;box-shadow:0 1px 3px #0b203b22,0 1px 1px #0b203b10}
+.rangefields{display:inline-flex;align-items:center;gap:8px;font:600 11px 'DM Sans',sans-serif;color:#8b98a9}
+.rangefields input{height:36px;border:1px solid var(--line);border-radius:10px;padding:0 11px;font:500 12px 'DM Sans',sans-serif;color:#263b57;background:#fff;outline:none;transition:border-color .15s,box-shadow .15s}
+.rangefields input:focus{border-color:#6da4d2;box-shadow:0 0 0 3px #1769aa14}
 @media print{.periodbar{display:none!important}}
+
+/* Dropdown di dalam formulir (Asal Surat / Pengirim) */
+.field select{width:100%;appearance:none;-webkit-appearance:none;-moz-appearance:none;border:1px solid #dfe6ee;border-radius:7px;padding:10px 34px 10px 11px;font:12px 'DM Sans',sans-serif;color:#263b57;outline:none;cursor:pointer;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23718096' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 11px center/14px}
+.field select:focus{border-color:#6da4d2;box-shadow:0 0 0 3px #1769aa12}
+.field select option{font:12px 'DM Sans',sans-serif;color:#263b57}
