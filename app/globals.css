@@ -48,3 +48,25 @@
   .overlay .modal>*:not(.printarea) { display:none !important; }
   .shell, .loginpage { display:none !important; }
 }
+
+/* Logo Pemkab Ponorogo pada kop cetak ANDARA */
+@media print {
+  .printhead {
+    position: relative !important;
+  }
+
+  .print-logo {
+    position: absolute !important;
+    left: 8mm !important;
+    top: 0 !important;
+    width: 18mm !important;
+    height: 18mm !important;
+    object-fit: contain !important;
+  }
+
+  .printhead-text {
+    width: 100% !important;
+    text-align: center !important;
+  }
+}
+

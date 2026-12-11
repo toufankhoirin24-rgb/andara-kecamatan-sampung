@@ -40,7 +40,22 @@ function LetterTable({rows,onSelect,onDelete}:{rows:Letter[];onSelect:(l:Letter)
 function DispositionPrint({letter:l}:{letter:Letter}){
  const blankRows=['','',''];
  return <div className="printarea">
-  <div className="printhead"><b>PEMERINTAH KABUPATEN PONOROGO</b><strong>KECAMATAN SAMPUNG</strong><div>Jalan Sampung Raya Nomor 51, Sampung, Ponorogo, Jawa Timur 63454,</div><div>Telepon (0352) 7129052; Faksimile (0352) 7129052,</div><div>Laman sampung.ponorogo.go.id; Pos-el sampung@ponorogo.go.id</div></div>
+  
+<div className="printhead">
+  <img
+    className="print-logo"
+    src="/logo-ponorogo.png"
+    alt="Logo Pemerintah Kabupaten Ponorogo"
+  />
+  <div className="printhead-text">
+    <b>PEMERINTAH KABUPATEN PONOROGO</b>
+    <strong>KECAMATAN SAMPUNG</strong>
+    <div>Jalan Sampung Raya Nomor 51, Sampung, Ponorogo, Jawa Timur 63454,</div>
+    <div>Telepon (0352) 7129052; Faksimile (0352) 7129052,</div>
+    <div>Laman sampung.ponorogo.go.id; Pos-el sampung@ponorogo.go.id</div>
+  </div>
+</div>
+
   <h2>LEMBAR DISPOSISI</h2>
   <div className="disp-sheet">
    <div className="disp-top">
