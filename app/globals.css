@@ -143,3 +143,30 @@
   .archive-report-print .printhead { height: auto !important; min-height: 21mm; }
   .archive-report-print h2 { height: auto !important; line-height: 1.3 !important; }
 }
+
+/* Perbaikan tata letak Lembar Disposisi (tinggi fleksibel, titik dua label, tanpa garis nyasar) */
+@media print {
+  .printarea { height: auto; overflow: visible; }
+  .printhead { height: auto; min-height: 24mm; padding-bottom: 2mm; margin-bottom: 0; }
+  .printhead-text div { line-height: 1.3; }
+  .printarea h2 { height: auto; line-height: 1.3; margin: 3mm 0 2mm; }
+
+  .disp-sheet { height: auto; border: 1px solid #111; break-inside: avoid; page-break-inside: avoid; }
+  .disp-top { height: auto; grid-template-rows: 9mm 9mm 9mm minmax(29mm, auto); }
+  .disp-cell { grid-template-columns: 24mm 1fr; border-color: #555; }
+  .disp-cell span { display: flex; justify-content: space-between; border-right: 0; padding: 1.5mm 1mm 1.5mm 1.5mm; }
+  .disp-cell span::after { content: ":"; padding-left: 1mm; }
+  .disp-cell b { padding: 1.5mm 1mm; }
+  .disp-top .subject-cell { grid-template-columns: 24mm 1fr; }
+
+  .disp-top .priority-cell { grid-template-columns: none; padding: 1mm 0 1mm 12mm; }
+  .priority-cell span { display: inline; border: 0; padding: 0; justify-content: flex-start; }
+  .priority-cell span::after { content: none; }
+
+  .disp-options { height: auto; min-height: 32mm; }
+  .forward-row { height: auto; min-height: 8mm; padding: 1mm 4mm; gap: 4mm; border-bottom: 1px dashed #999; }
+  .forward-row span { flex: 1; height: auto; min-height: 5mm; display: flex; align-items: center; border-bottom: 0; font-weight: 600; }
+
+  .disp-notes { flex: none; min-height: 30mm; grid-template-columns: 20mm 4mm 1fr; }
+  .disp-notes > div { border-left: 0; }
+}
