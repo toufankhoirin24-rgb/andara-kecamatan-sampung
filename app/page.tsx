@@ -5,6 +5,46 @@ import { Archive, ArrowDownToLine, CalendarDays, ChevronDown, FilePlus2, FileTex
 
 type Letter = { id: string; agenda_no: string; received_date: string; letter_no: string; letter_date: string; sender: string; subject: string; attachment: string; status: 'Belum didisposisi'|'Sudah didisposisi'; instruction?: string; destination?: string; note?: string; };
 
+const ORIGIN_LIST = [
+  'Sekretariat Daerah Kab. Ponorogo',
+  'Bagian Tata Pemerintahan dan Kerjasama',
+  'Bagian Kesejahteraan Rakyat',
+  'Bagian Administrasi Perekonomian dan SDA',
+  'Bagian Administrasi Pembangunan',
+  'Bagian Hukum',
+  'Bagian Umum',
+  'Bagian Pengadaan Barang dan Jasa',
+  'Bagian Organisasi',
+  'Bagian Perencanaan dan Keuangan',
+  'Bagian Protokol dan Komunikasi Pimpinan',
+  'Dinas Perpustakaan dan Kearsipan',
+  'Dinas Pendidikan',
+  'Dinas Kebudayaan, Pariwisata, Pemuda dan Olahraga',
+  'Dinas Kesehatan',
+  'Dinas Sosial, Pemberdayaan Perempuan dan Perlindungan Anak',
+  'Dinas Pengendalian Penduduk dan Keluarga Berencana',
+  'Dinas Kependudukan dan Pencatatan Sipil',
+  'Dinas Pemberdayaan Masyarakat dan Desa',
+  'Dinas Penanaman Modal dan Pelayanan Terpadu Satu Pintu',
+  'Dinas Perdagangan, Koperasi dan Usaha Mikro',
+  'Dinas Tenaga Kerja',
+  'Dinas Komunikasi, Informasi dan Statistik',
+  'Dinas Pekerjaan Umum, Perumahan, dan Kawasan Permukiman',
+  'Dinas Perhubungan',
+  'Dinas Pertanian, Ketahanan Pangan dan Perikanan',
+  'Dinas Lingkungan Hidup',
+  'Satuan Polisi Pamong Praja',
+  'Inspektorat',
+  'Sekretariat DPRD',
+  'Badan Pendapatan, Pengelolaan Keuangan dan Aset Daerah',
+  'Badan Kepegawaian dan Pengembangan Sumber Daya Manusia',
+  'Badan Kesatuan Bangsa dan Politik',
+  'Badan Penanggulangan Bencana Daerah',
+  'Badan Perencanaan, Pembangunan Daerah, Penelitian dan Pengembangan',
+  'RSUD Dr Harjono S',
+  'RSUD Bantarangin'
+];
+
 const EMPLOYEE_LIST = [
   'M. LUQMAN WAKHIDI, S.STP',
   'NISWANDRI PRASOJO, ANDRI, S.Sos, M.Si',
@@ -93,7 +133,25 @@ async function save() {
   {notice&&<div className="notice" onClick={()=>setNotice('')}>{notice}<X size={15}/></div>}
   {page==='dashboard'?<><div className="welcome"><div><div className="eyebrow">PUSAT ADMINISTRASI SURAT</div><h2>Selamat datang di ANDARA</h2><p>Kelola pencatatan surat masuk dan persiapkan lembar disposisi Camat dalam satu tempat.</p></div><button className="primary" onClick={()=>setModal(true)}><Plus size={17}/> Catat Surat Masuk</button></div><div className="stats"><div className="stat"><div className="stat-icon blue"><Mail size={20}/></div><div><small>Total Surat Masuk</small><strong>{letters.length}</strong><span>Seluruh periode</span></div></div><div className="stat"><div className="stat-icon amber"><CalendarDays size={20}/></div><div><small>Belum Didisposisi</small><strong>{pending}</strong><span>Menunggu arahan Camat</span></div></div><div className="stat"><div className="stat-icon green"><ShieldCheck size={20}/></div><div><small>Sudah Didisposisi</small><strong>{done}</strong><span>Sudah memiliki arahan</span></div></div></div><div className="panel"><div className="panel-head"><div><h3>Surat Masuk Terbaru</h3><p>Daftar surat yang terakhir dicatat.</p></div><button className="textbtn" onClick={()=>setPage('letters')}>Lihat semua <span>→</span></button></div><LetterTable rows={filtered.slice(0,5)} onSelect={(letter)=>{setSelected(letter);setSelectedDestinations(getDestinations(letter.destination));}} onDelete={remove}/></div></>:<div className="panel listing"><div className="panel-head"><div><h3>{page==='archive'?'Surat yang Telah Didisposisi':'Seluruh Surat Masuk'}</h3><p>{filtered.length} data ditemukan</p></div><button className="primary" onClick={()=>setModal(true)}><Plus size={17}/> Catat Surat</button></div><div className="toolbar"><div className="search"><Search size={17}/><input placeholder="Cari nomor, asal surat, atau perihal..." value={query} onChange={e=>setQuery(e.target.value)}/></div><div className="selectwrap"><ListFilter size={16}/><select value={filter} onChange={e=>setFilter(e.target.value)}><option>Semua status</option><option>Belum didisposisi</option><option>Sudah didisposisi</option></select><ChevronDown size={15}/></div></div><LetterTable rows={filtered} showDestination={page==='archive'} onSelect={(letter)=>{setSelected(letter);setSelectedDestinations(getDestinations(letter.destination));}} onDelete={remove}/></div>}
   <footer>© 2026 Kecamatan Sampung · ANDARA <span>Data administrasi surat masuk</span></footer></section>
-  {modal&&<div className="overlay"><div className="modal"><div className="modalhead"><div><h3>Catat Surat Masuk</h3><p>Masukkan informasi surat sesuai dokumen yang diterima.</p></div><button className="iconbtn" onClick={()=>setModal(false)}><X/></button></div><div className="formgrid"><Field label="Nomor Agenda (Otomatis)">   <input     value={nextAgendaNo(form.received_date, letters)}     readOnly     placeholder="Otomatis"   /> </Field><Field label="Tanggal Diterima"><input type="date" value={form.received_date} onChange={e=>setForm({...form,received_date:e.target.value})}/></Field><Field label="Nomor Surat *"><input value={form.letter_no} onChange={e=>setForm({...form,letter_no:e.target.value})}/></Field><Field label="Tanggal Surat"><input type="date" value={form.letter_date} onChange={e=>setForm({...form,letter_date:e.target.value})}/></Field><Field label="Asal Surat / Pengirim *" wide><input value={form.sender} onChange={e=>setForm({...form,sender:e.target.value})}/></Field><Field label="Perihal Surat *" wide><textarea rows={3} value={form.subject} onChange={e=>setForm({...form,subject:e.target.value})}/></Field><Field label="Keterangan Lampiran" wide><input value={form.attachment} onChange={e=>setForm({...form,attachment:e.target.value})}/></Field></div><div className="modalfoot"><button className="secondary" onClick={()=>setModal(false)}>Batal</button><button className="primary" onClick={save}><FilePlus2 size={17}/> Simpan Surat</button></div></div></div>}
+  {modal&&<div className="overlay"><div className="modal"><div className="modalhead"><div><h3>Catat Surat Masuk</h3><p>Masukkan informasi surat sesuai dokumen yang diterima.</p></div><button className="iconbtn" onClick={()=>setModal(false)}><X/></button></div><div className="formgrid"><Field label="Nomor Agenda (Otomatis)">   <input     value={nextAgendaNo(form.received_date, letters)}     readOnly     placeholder="Otomatis"   /> </Field><Field label="Tanggal Diterima"><input type="date" value={form.received_date} onChange={e=>setForm({...form,received_date:e.target.value})}/></Field><Field label="Nomor Surat *"><input value={form.letter_no} onChange={e=>setForm({...form,letter_no:e.target.value})}/></Field><Field label="Tanggal Surat"><input type="date" value={form.letter_date} onChange={e=>setForm({...form,letter_date:e.target.value})}/></Field><Field label="Asal Surat / Pengirim *" wide>
+  <select
+    value={ORIGIN_LIST.includes(form.sender) ? form.sender : '__manual__'}
+    onChange={e=>setForm({...form,sender:e.target.value === '__manual__' ? '' : e.target.value})}
+    style={{width:'100%'}}
+  >
+    <option value="" disabled>Pilih asal surat / instansi</option>
+    {ORIGIN_LIST.map(origin=><option key={origin} value={origin}>{origin}</option>)}
+    <option value="__manual__">Lainnya (input manual)</option>
+  </select>
+  {!ORIGIN_LIST.includes(form.sender) && (
+    <input
+      value={form.sender}
+      onChange={e=>setForm({...form,sender:e.target.value})}
+      placeholder="Ketik nama asal surat / instansi"
+      style={{width:'100%',marginTop:'8px'}}
+    />
+  )}
+</Field><Field label="Perihal Surat *" wide><textarea rows={3} value={form.subject} onChange={e=>setForm({...form,subject:e.target.value})}/></Field><Field label="Keterangan Lampiran" wide><input value={form.attachment} onChange={e=>setForm({...form,attachment:e.target.value})}/></Field></div><div className="modalfoot"><button className="secondary" onClick={()=>setModal(false)}>Batal</button><button className="primary" onClick={save}><FilePlus2 size={17}/> Simpan Surat</button></div></div></div>}
   {selected&&<div className="overlay"><div className="modal detailmodal"><div className="modalhead"><div><div className="eyebrow">DETAIL SURAT MASUK</div><h3>{selected.agenda_no}</h3><p>{selected.subject}</p></div><button className="iconbtn" onClick={()=>setSelected(null)}><X/></button></div><div className="detailgrid"><div><small>Nomor Surat</small><b>{selected.letter_no}</b></div><div><small>Tanggal Surat</small><b>{fmt(selected.letter_date)}</b></div><div><small>Tanggal Diterima</small><b>{fmt(selected.received_date)}</b></div><div><small>Asal Surat</small><b>{selected.sender}</b></div></div><div className="dispositionform"><h4>Data Disposisi Camat</h4><Field label="Instruksi / Petunjuk"><textarea rows={3} value={selected.instruction||''} onChange={e=>setSelected({...selected,instruction:e.target.value})}/></Field><Field label="Diteruskan Kepada (Pilih satu atau lebih pegawai)" wide>
   <div className="employee-picker" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:'10px 18px',marginTop:'8px'}}>
     {EMPLOYEE_LIST.map(name => (
