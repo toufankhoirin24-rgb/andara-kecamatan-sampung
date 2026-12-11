@@ -40,12 +40,12 @@ function LetterTable({rows,onSelect,onDelete}:{rows:Letter[];onSelect:(l:Letter)
 function DispositionPrint({letter:l}:{letter:Letter}){
  const blankRows=['','',''];
  return <div className="printarea">
-  
+
 <div className="printhead">
   <img
     className="print-logo"
     src="/logo-ponorogo.png"
-    alt="Logo Pemerintah Kabupaten Ponorogo"
+    alt="Logo Kabupaten Ponorogo"
   />
   <div className="printhead-text">
     <b>PEMERINTAH KABUPATEN PONOROGO</b>
@@ -55,7 +55,7 @@ function DispositionPrint({letter:l}:{letter:Letter}){
     <div>Laman sampung.ponorogo.go.id; Pos-el sampung@ponorogo.go.id</div>
   </div>
 </div>
-
+  
   <h2>LEMBAR DISPOSISI</h2>
   <div className="disp-sheet">
    <div className="disp-top">
