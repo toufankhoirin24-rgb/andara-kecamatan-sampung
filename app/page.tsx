@@ -19,7 +19,42 @@ export default function Home(){
  useEffect(()=>{if(ready&&!hasSupabase)localStorage.setItem('andara-letters',JSON.stringify(letters));},[letters,ready]);
  const filtered=useMemo(()=>letters.filter(l=>(filter==='Semua status'||l.status===filter)&&[l.agenda_no,l.letter_no,l.sender,l.subject].join(' ').toLowerCase().includes(query.toLowerCase())),[letters,filter,query]);
  const pending=letters.filter(x=>x.status==='Belum didisposisi').length; const done=letters.length-pending;
- async function save(){if(!form.agenda_no||!form.sender||!form.subject||!form.letter_no){setNotice('Lengkapi nomor agenda, nomor surat, asal surat, dan perihal.');return;} const item:Letter={...form,id:crypto.randomUUID(),status:'Belum didisposisi'}; if(supabase){const {data,error}=await supabase.from('incoming_letters').insert(item).select().single();if(error){setNotice('Gagal menyimpan ke Supabase: '+error.message);return;}setLetters(v=>[data as Letter,...v]);}else setLetters(v=>[item,...v]);setModal(false);setForm({...empty,agenda_no:''});setNotice('Surat masuk berhasil ditambahkan.');}
+ 
+async function save() {
+  if (!form.sender || !form.subject || !form.letter_no) {
+    setNotice('Lengkapi nomor surat, asal surat, dan perihal.');
+    return;
+  }
+
+  const item: Letter = {
+    ...form,
+    agenda_no: nextAgendaNo(form.received_date, letters),
+    id: crypto.randomUUID(),
+    status: 'Belum didisposisi'
+  };
+
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('incoming_letters')
+      .insert(item)
+      .select()
+      .single();
+
+    if (error) {
+      setNotice('Gagal menyimpan ke Supabase: ' + error.message);
+      return;
+    }
+
+    setLetters(v => [data as Letter, ...v]);
+  } else {
+    setLetters(v => [item, ...v]);
+  }
+
+  setModal(false);
+  setForm({ ...empty, agenda_no: '' });
+  setNotice('Surat masuk berhasil ditambahkan.');
+}
+
  async function remove(id:string){if(!confirm('Hapus data surat ini?'))return;if(supabase){const {error}=await supabase.from('incoming_letters').delete().eq('id',id);if(error){setNotice(error.message);return;}}setLetters(v=>v.filter(x=>x.id!==id));}
  async function updateDisposition(){if(!selected)return;const updated={...selected,status:'Sudah didisposisi' as const};if(supabase){const {error}=await supabase.from('incoming_letters').update({status:updated.status,instruction:selected.instruction,destination:selected.destination,note:selected.note}).eq('id',selected.id);if(error){setNotice(error.message);return;}}setLetters(v=>v.map(x=>x.id===selected.id?updated:x));setSelected(updated);setNotice('Data disposisi diperbarui.');}
  function printSheet(){window.print();}
@@ -30,11 +65,25 @@ export default function Home(){
   {notice&&<div className="notice" onClick={()=>setNotice('')}>{notice}<X size={15}/></div>}
   {page==='dashboard'?<><div className="welcome"><div><div className="eyebrow">PUSAT ADMINISTRASI SURAT</div><h2>Selamat datang di ANDARA</h2><p>Kelola pencatatan surat masuk dan persiapkan lembar disposisi Camat dalam satu tempat.</p></div><button className="primary" onClick={()=>setModal(true)}><Plus size={17}/> Catat Surat Masuk</button></div><div className="stats"><div className="stat"><div className="stat-icon blue"><Mail size={20}/></div><div><small>Total Surat Masuk</small><strong>{letters.length}</strong><span>Seluruh periode</span></div></div><div className="stat"><div className="stat-icon amber"><CalendarDays size={20}/></div><div><small>Belum Didisposisi</small><strong>{pending}</strong><span>Menunggu arahan Camat</span></div></div><div className="stat"><div className="stat-icon green"><ShieldCheck size={20}/></div><div><small>Sudah Didisposisi</small><strong>{done}</strong><span>Sudah memiliki arahan</span></div></div></div><div className="panel"><div className="panel-head"><div><h3>Surat Masuk Terbaru</h3><p>Daftar surat yang terakhir dicatat.</p></div><button className="textbtn" onClick={()=>setPage('letters')}>Lihat semua <span>→</span></button></div><LetterTable rows={filtered.slice(0,5)} onSelect={setSelected} onDelete={remove}/></div></>:<div className="panel listing"><div className="panel-head"><div><h3>{page==='archive'?'Surat yang Telah Didisposisi':'Seluruh Surat Masuk'}</h3><p>{filtered.length} data ditemukan</p></div><button className="primary" onClick={()=>setModal(true)}><Plus size={17}/> Catat Surat</button></div><div className="toolbar"><div className="search"><Search size={17}/><input placeholder="Cari nomor, asal surat, atau perihal..." value={query} onChange={e=>setQuery(e.target.value)}/></div><div className="selectwrap"><ListFilter size={16}/><select value={filter} onChange={e=>setFilter(e.target.value)}><option>Semua status</option><option>Belum didisposisi</option><option>Sudah didisposisi</option></select><ChevronDown size={15}/></div></div><LetterTable rows={filtered} onSelect={setSelected} onDelete={remove}/></div>}
   <footer>© 2026 Kecamatan Sampung · ANDARA <span>Data administrasi surat masuk</span></footer></section>
-  {modal&&<div className="overlay"><div className="modal"><div className="modalhead"><div><h3>Catat Surat Masuk</h3><p>Masukkan informasi surat sesuai dokumen yang diterima.</p></div><button className="iconbtn" onClick={()=>setModal(false)}><X/></button></div><div className="formgrid"><Field label="Nomor Agenda *"><input value={form.agenda_no} placeholder="Contoh: 004/SM/XII/2026" onChange={e=>setForm({...form,agenda_no:e.target.value})}/></Field><Field label="Tanggal Diterima"><input type="date" value={form.received_date} onChange={e=>setForm({...form,received_date:e.target.value})}/></Field><Field label="Nomor Surat *"><input value={form.letter_no} onChange={e=>setForm({...form,letter_no:e.target.value})}/></Field><Field label="Tanggal Surat"><input type="date" value={form.letter_date} onChange={e=>setForm({...form,letter_date:e.target.value})}/></Field><Field label="Asal Surat / Pengirim *" wide><input value={form.sender} onChange={e=>setForm({...form,sender:e.target.value})}/></Field><Field label="Perihal Surat *" wide><textarea rows={3} value={form.subject} onChange={e=>setForm({...form,subject:e.target.value})}/></Field><Field label="Keterangan Lampiran" wide><input value={form.attachment} onChange={e=>setForm({...form,attachment:e.target.value})}/></Field></div><div className="modalfoot"><button className="secondary" onClick={()=>setModal(false)}>Batal</button><button className="primary" onClick={save}><FilePlus2 size={17}/> Simpan Surat</button></div></div></div>}
+  {modal&&<div className="overlay"><div className="modal"><div className="modalhead"><div><h3>Catat Surat Masuk</h3><p>Masukkan informasi surat sesuai dokumen yang diterima.</p></div><button className="iconbtn" onClick={()=>setModal(false)}><X/></button></div><div className="formgrid"><Field label="Nomor Agenda (Otomatis)">   <input     value={nextAgendaNo(form.received_date, letters)}     readOnly     placeholder="Otomatis"   /> </Field><Field label="Tanggal Diterima"><input type="date" value={form.received_date} onChange={e=>setForm({...form,received_date:e.target.value})}/></Field><Field label="Nomor Surat *"><input value={form.letter_no} onChange={e=>setForm({...form,letter_no:e.target.value})}/></Field><Field label="Tanggal Surat"><input type="date" value={form.letter_date} onChange={e=>setForm({...form,letter_date:e.target.value})}/></Field><Field label="Asal Surat / Pengirim *" wide><input value={form.sender} onChange={e=>setForm({...form,sender:e.target.value})}/></Field><Field label="Perihal Surat *" wide><textarea rows={3} value={form.subject} onChange={e=>setForm({...form,subject:e.target.value})}/></Field><Field label="Keterangan Lampiran" wide><input value={form.attachment} onChange={e=>setForm({...form,attachment:e.target.value})}/></Field></div><div className="modalfoot"><button className="secondary" onClick={()=>setModal(false)}>Batal</button><button className="primary" onClick={save}><FilePlus2 size={17}/> Simpan Surat</button></div></div></div>}
   {selected&&<div className="overlay"><div className="modal detailmodal"><div className="modalhead"><div><div className="eyebrow">DETAIL SURAT MASUK</div><h3>{selected.agenda_no}</h3><p>{selected.subject}</p></div><button className="iconbtn" onClick={()=>setSelected(null)}><X/></button></div><div className="detailgrid"><div><small>Nomor Surat</small><b>{selected.letter_no}</b></div><div><small>Tanggal Surat</small><b>{fmt(selected.letter_date)}</b></div><div><small>Tanggal Diterima</small><b>{fmt(selected.received_date)}</b></div><div><small>Asal Surat</small><b>{selected.sender}</b></div></div><div className="dispositionform"><h4>Data Disposisi Camat</h4><Field label="Instruksi / Petunjuk"><textarea rows={3} value={selected.instruction||''} onChange={e=>setSelected({...selected,instruction:e.target.value})}/></Field><Field label="Diteruskan Kepada"><input value={selected.destination||''} onChange={e=>setSelected({...selected,destination:e.target.value})}/></Field><Field label="Catatan"><textarea rows={2} value={selected.note||''} onChange={e=>setSelected({...selected,note:e.target.value})}/></Field></div><div className="modalfoot"><button className="secondary" onClick={printSheet}><Printer size={17}/> Cetak Lembar</button><button className="primary" onClick={updateDisposition}>Simpan Disposisi</button></div><DispositionPrint letter={selected}/></div></div>}
  </main>
 }
 function Field({label,children,wide=false}:{label:string;children:React.ReactNode;wide?:boolean}){return <label className={'field'+(wide?' wide':'')}><span>{label}</span>{children}</label>}
+
+function nextAgendaNo(receivedDate: string, rows: Letter[]) {
+  const year = (receivedDate || new Date().toISOString().slice(0, 10)).slice(0, 4);
+
+  const maxNumber = rows
+    .filter(l => l.received_date?.slice(0, 4) === year)
+    .reduce((max, l) => {
+      const match = l.agenda_no.match(/^\s*(\d+)/);
+      return Math.max(max, match ? Number(match[1]) : 0);
+    }, 0);
+
+  return String(maxNumber + 1).padStart(3, '0');
+}
+
 function fmt(s:string){if(!s)return '-';return new Date(s+'T00:00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});}
 function LetterTable({rows,onSelect,onDelete}:{rows:Letter[];onSelect:(l:Letter)=>void;onDelete:(id:string)=>void}){return <div className="tablewrap"><table><thead><tr><th>No. Agenda</th><th>Tanggal Terima</th><th>Asal Surat</th><th>Perihal</th><th>Status</th><th>Aksi</th></tr></thead><tbody>{rows.length===0?<tr><td colSpan={6} className="empty">Belum ada data surat yang sesuai.</td></tr>:rows.map(l=><tr key={l.id}><td><b>{l.agenda_no}</b><small className="subline">{l.letter_no}</small></td><td>{fmt(l.received_date)}</td><td className="sender">{l.sender}</td><td className="subject">{l.subject}</td><td><span className={'status '+(l.status==='Sudah didisposisi'?'done':'pending')}>{l.status}</span></td><td><div className="actions"><button title="Detail / disposisi" onClick={()=>onSelect(l)}><FileText size={16}/></button><button title="Hapus" onClick={()=>onDelete(l.id)}><Trash2 size={16}/></button></div></td></tr>)}</tbody></table></div>}
 function DispositionPrint({letter:l}:{letter:Letter}){
