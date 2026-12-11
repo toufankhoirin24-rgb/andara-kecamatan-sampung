@@ -46,7 +46,48 @@
   .overlay { display:block !important; position:static !important; background:transparent !important; padding:0 !important; overflow:visible !important; }
   .overlay .modal { display:block !important; width:100% !important; max-height:none !important; overflow:visible !important; padding:0 !important; margin:0 !important; box-shadow:none !important; border:0 !important; }
   .overlay .modal>*:not(.printarea) { display:none !important; }
-  .shell, .loginpage { display:none !important; }
+  
+/* Perbaikan cetak ANDARA */
+.shell {
+  display: block !important;
+}
+
+.shell > .sidebar,
+.shell > .main {
+  display: none !important;
+}
+
+.shell > .overlay {
+  display: block !important;
+  position: static !important;
+  background: transparent !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+
+.overlay .modal {
+  display: block !important;
+  width: 100% !important;
+  max-height: none !important;
+  overflow: visible !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+
+.overlay .modal > *:not(.printarea) {
+  display: none !important;
+}
+
+.overlay .printarea {
+  display: block !important;
+}
+
+.loginpage {
+  display: none !important;
+}
+
 }
 
 /* Logo Pemkab Ponorogo pada kop cetak ANDARA */
