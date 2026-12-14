@@ -185,17 +185,16 @@ async function save() {
  function printSheet(){window.print();}
  if(hasSupabase&&(!authReady||!userEmail))return <main className="loginpage splash"><div className="brandmark loginmark">A</div><p>Memuat ANDARA...</p></main>;
  return <main className="shell">
-  <aside className={'sidebar'+(collapsed?' collapsed':'')}><button className="sidebar-toggle" onClick={toggleSidebar} title={collapsed?'Perluas menu':'Minimize menu'} aria-label="Toggle sidebar">{collapsed?<PanelLeftOpen size={17}/>:<PanelLeftClose size={17}/>}</button><div className="brand"><div className="brandmark">
-
-  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white p-1">
+  <aside className={'sidebar'+(collapsed?' collapsed':'')}><button className="sidebar-toggle" onClick={toggleSidebar} title={collapsed?'Perluas menu':'Minimize menu'} aria-label="Toggle sidebar">{collapsed?<PanelLeftOpen size={17}/>:<PanelLeftClose size={17}/>}
+  </button>
+    <div className="brand">
+     <div className="brandmark">
   <img
     src="/logo-ponorogo.png"
     alt="Logo Kabupaten Ponorogo"
     className="h-full w-full object-contain"
   />
-  </div>
-    
-  </div>
+</div>
   <div>
     <h1 className="text-lg font-bold">ANDARA</h1>
     <p className="text-xs">Kecamatan Sampung</p>
