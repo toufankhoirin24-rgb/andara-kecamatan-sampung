@@ -202,7 +202,7 @@ async function save() {
   />
 </div>
   <div>
-    <h1 className="text-lg font-bold">ANDARA</h2>
+    <h2 className="text-lg font-bold">ANDARA</h2>
     <p className="text-xs">Kecamatan Sampung</p>
   </div>
 </div>
