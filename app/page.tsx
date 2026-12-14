@@ -201,10 +201,10 @@ async function save() {
     }}
   />
 </div>
-  <div>
-    <h2 className="text-lg font-bold">ANDARA</h2>
-    <p className="text-xs">Kecamatan Sampung</p>
-  </div>
+<div className="leading-none">
+  <h1 className="text-lg font-bold m-0">ANDARA</h1>
+  <p className="text-xs m-0 mt-1">Kecamatan Sampung</p>
+</div>
 </div>
     <div className="navlabel">MENU UTAMA</div><button title="Dashboard" className={page==='dashboard'?'nav active':'nav'} onClick={()=>setPage('dashboard')}><LayoutDashboard size={18}/> Dashboard</button><button title="Surat Masuk" className={page==='letters'?'nav active':'nav'} onClick={()=>setPage('letters')}><Mail size={18}/> Surat Masuk <span className="navcount">{letters.length}</span></button><button title="Arsip Disposisi" className={page==='archive'?'nav active':'nav'} onClick={()=>{setPage('archive');setFilter('Sudah didisposisi')}}><Archive size={18}/> Arsip Disposisi</button><div className="sidebar-bottom"><div className="secure"><ShieldCheck size={17}/><span><b>Administrasi Surat</b><small>Lingkungan Kecamatan</small></span></div><small className="version">ANDARA v1.0 · 2026</small></div></aside>
   <section className="main"><header className="topbar"><div><div className="crumb">Kecamatan Sampung <span>/</span> {page==='dashboard'?'Dashboard':page==='archive'?'Arsip Disposisi':'Surat Masuk'}</div><h1>{page==='dashboard'?'Dashboard':page==='archive'?'Arsip Disposisi':'Daftar Surat Masuk'}</h1></div><div className="topright"><span className={'connection '+(hasSupabase?'connected':'local')}>{hasSupabase?'● Supabase terhubung':'● Mode demo lokal'}</span><div className="avatar" title={hasSupabase?'Keluar'+(userEmail?' ('+userEmail+')':''):'Lihat halaman login (demo)'} onClick={hasSupabase?logout:()=>router.push('/login')} style={{cursor:'pointer'}}>↪</div></div></header>
