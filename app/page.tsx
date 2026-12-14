@@ -188,11 +188,17 @@ async function save() {
   <aside className={'sidebar'+(collapsed?' collapsed':'')}><button className="sidebar-toggle" onClick={toggleSidebar} title={collapsed?'Perluas menu':'Minimize menu'} aria-label="Toggle sidebar">{collapsed?<PanelLeftOpen size={17}/>:<PanelLeftClose size={17}/>}
   </button>
     <div className="brand">
-     <div className="brandmark">
+    <div className="brandmark">
   <img
     src="/logo-ponorogo.png"
     alt="Logo Kabupaten Ponorogo"
-    className="h-6 w-6 object-contain"
+    style={{
+      width: "24px",
+      height: "24px",
+      maxWidth: "24px",
+      maxHeight: "24px",
+      objectFit: "contain"
+    }}
   />
 </div>
   <div>
