@@ -193,16 +193,16 @@ async function save() {
     src="/logo-ponorogo.png"
     alt="Logo Kabupaten Ponorogo"
     style={{
-      width: "24px",
-      height: "24px",
-      maxWidth: "24px",
-      maxHeight: "24px",
+      width: "26px",
+      height: "26px",
+      maxWidth: "26px",
+      maxHeight: "26px",
       objectFit: "contain"
     }}
   />
 </div>
   <div>
-    <h1 className="text-lg font-bold">ANDARA</h1>
+    <h1 className="text-lg font-bold">ANDARA</h2>
     <p className="text-xs">Kecamatan Sampung</p>
   </div>
 </div>
