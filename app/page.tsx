@@ -192,7 +192,7 @@ async function save() {
   <img
     src="/logo-ponorogo.png"
     alt="Logo Kabupaten Ponorogo"
-    className="h-full w-full object-contain"
+    className="h-6 w-6 object-contain"
   />
 </div>
   <div>
