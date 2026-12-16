@@ -202,8 +202,7 @@ async function save() {
   />
 </div>
 <div className="leading-none">
-  <h1 className="text-lg font-bold m-0">ANDARA</h1>
-  <p className="text-xs m-0 mt-1">Kecamatan Sampung</p>
+  <div><b>ANDARA</b><small>Kecamatan Sampung</small></div>
 </div>
 </div>
     <div className="navlabel">MENU UTAMA</div><button title="Dashboard" className={page==='dashboard'?'nav active':'nav'} onClick={()=>setPage('dashboard')}><LayoutDashboard size={18}/> Dashboard</button><button title="Surat Masuk" className={page==='letters'?'nav active':'nav'} onClick={()=>setPage('letters')}><Mail size={18}/> Surat Masuk <span className="navcount">{letters.length}</span></button><button title="Arsip Disposisi" className={page==='archive'?'nav active':'nav'} onClick={()=>{setPage('archive');setFilter('Sudah didisposisi')}}><Archive size={18}/> Arsip Disposisi</button><div className="sidebar-bottom"><div className="secure"><ShieldCheck size={17}/><span><b>Administrasi Surat</b><small>Lingkungan Kecamatan</small></span></div><small className="version">ANDARA v1.0 · 2026</small></div></aside>
