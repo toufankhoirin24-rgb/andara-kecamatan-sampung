@@ -233,3 +233,38 @@
 .loginconn{display:flex;justify-content:center;margin-top:2px}
 .loginback{text-align:center;font-size:11px;font-weight:600;color:#1769aa;text-decoration:none}
 .loginback:hover{text-decoration:underline}
+
+/* Surat Keluar */
+.stats{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.stat-icon.violet{background:#f0ecfb;color:#6b4fc5}
+.status.cancelled{background:#fff0ee;color:#b42318}
+.two{display:grid;grid-template-columns:1.35fr 1fr;gap:17px;margin-bottom:22px}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+.two .panel{margin:0}
+.rb{display:flex;align-items:center;gap:8px;font-size:11px;margin:10px 0;color:#506076}
+.rb em{font-style:normal;flex:0 0 46%}
+.rb i{flex:1;height:9px;background:#eaeff5;border-radius:5px;overflow:hidden}
+.rb u{display:block;height:100%;background:#1769aa}
+.rb b{min-width:22px;text-align:right;color:#263b57}
+.chartlegend{display:flex;gap:16px;font-size:11px;color:#718096;margin-top:6px}
+.chartlegend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;background:var(--c)}
+.field small{color:#8997a8;font-size:10px}
+.field.autono input{background:#eaf3fb;color:#1769aa;font-weight:700}
+.actions .danger:hover{color:#b42318;background:#fff0ee}
+.filelabel{cursor:pointer}
+.sectionbar{margin:0 0 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+
+/* Pemilih kode klasifikasi */
+.cpick{position:relative;display:grid;gap:6px}
+.cpick-list{position:absolute;left:0;right:0;top:calc(100% - 4px);z-index:20;background:#fff;border:1px solid #dfe6ee;border-radius:9px;box-shadow:0 12px 30px #0b203b22;max-height:260px;overflow:auto;list-style:none;margin:0;padding:4px}
+.cpick-item{padding:8px 10px;border-radius:6px;cursor:pointer;display:grid;gap:2px}
+.cpick-item.on{background:#edf5fc}
+.cpick-item b{font-size:11px;color:#1769aa}.cpick-item span{font-size:11px;color:#263b57;line-height:1.4}.cpick-item small{font-size:10px;color:#8997a8}
+.cpick-warn{font-style:normal;color:#a96508}
+.cpick-more{padding:6px 10px;font-size:10px;color:#8997a8}
+.cpick-hint{line-height:1.5}
+
+/* Surat sisipan */
+.field.check{flex-direction:row;align-items:center;gap:8px;cursor:pointer}
+.field.check input{width:auto}
+.field.check span{color:#263b57;font-size:12px}
