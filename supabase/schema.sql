@@ -1,3 +1,4 @@
+-- Catatan: pembatasan peran dipasang oleh roles.sql (kebijakan penjaga) dan tetap berlaku bila berkas ini dijalankan ulang.
 -- Jalankan di Supabase SQL Editor.
 create extension if not exists pgcrypto;
 create table if not exists public.incoming_letters (

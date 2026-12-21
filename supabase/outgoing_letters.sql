@@ -179,6 +179,12 @@ create policy "authenticated insert outgoing" on public.outgoing_letters for ins
 create policy "authenticated update outgoing" on public.outgoing_letters for update to authenticated using (status = 'Terbit') with check (true);
 revoke all on public.outgoing_letter_counters from anon, authenticated;
 revoke all on public.outgoing_letters, public.letter_managers from anon;
+-- Hak akses ke Data API dibuat EKSPLISIT, tidak bergantung pada pengaturan bawaan proyek Supabase.
+-- (Tanpa ini muncul galat "permission denied for table ..." walau RLS sudah benar.) Tidak ada hak hapus.
+grant usage on schema public to authenticated;
+grant select on public.letter_managers to authenticated;
+grant select on public.classification_codes to authenticated;
+grant select, insert, update on public.outgoing_letters to authenticated;
 grant select on public.outgoing_monthly_stats to authenticated;
 
 -- 9. Penyimpanan PDF (privat, maksimal 5 MB, hanya PDF) -----------------------------

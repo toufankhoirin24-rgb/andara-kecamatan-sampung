@@ -3041,5 +3041,7 @@ drop policy if exists "authenticated read classification" on public.classificati
 create policy "authenticated read classification" on public.classification_codes for select to authenticated using (true);
 revoke all on public.classification_codes from anon;
 revoke insert, update, delete on public.classification_codes from authenticated;
+grant usage on schema public to authenticated;
+grant select on public.classification_codes to authenticated;
 -- Pemeriksaan: seharusnya 2988 baris.
 -- select count(*) from public.classification_codes;

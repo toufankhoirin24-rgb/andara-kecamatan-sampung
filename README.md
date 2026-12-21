@@ -44,3 +44,14 @@ MVP aplikasi pencatatan surat masuk dan pencetakan lembar disposisi Camat.
 - Nomor induk harus sudah ada. Sisipan tidak memakai nomor reguler, jadi nomor reguler berikutnya tetap berlanjut.
 - Akhiran yang sudah dibatalkan tidak dipakai ulang, dan nomor sisipan terkunci setelah terbit seperti nomor biasa.
 - Jika `outgoing_letters.sql` versi lama sudah pernah dijalankan, jalankan ulang berkas terbaru: kolom dan indeks baru ditambahkan tanpa menghapus data.
+
+## Pemecahan masalah
+- Galat `permission denied for table ...` pada surat keluar: jalankan ulang `supabase/classification_codes.sql` lalu `supabase/outgoing_letters.sql` versi terbaru. Keduanya kini memberi hak akses (GRANT) secara eksplisit ke pengguna login (tanpa hak hapus).
+
+## Akun dengan akses terbatas (hanya Surat Keluar)
+- Peran disimpan di tabel `user_roles`: `admin` (semua menu) dan `outgoing_only` (hanya Surat Keluar). Akun tanpa peran tidak bisa mengakses apa pun.
+- Pembatasan dijaga di database lewat Row Level Security (`supabase/roles.sql`), bukan hanya disembunyikan di menu. Tabel lain di schema `public` (surat masuk, disposisi, agenda, log WhatsApp, dll) dikunci untuk admin.
+- Jalankan `roles.sql` PALING AKHIR. Akun yang sudah ada saat pertama kali dijalankan otomatis menjadi admin. Setelah membuat tabel baru di schema `public`, jalankan ulang `roles.sql` agar tabel itu ikut dikunci.
+- Membuat akun terbatas: Dashboard Supabase > Authentication > Users > Add user (centang Auto Confirm User), lalu jalankan di SQL Editor:
+  `insert into public.user_roles (user_id, role) select id, 'outgoing_only' from auth.users where email = 'pegawai@contoh.go.id' on conflict (user_id) do update set role = excluded.role;`
+- Matikan pendaftaran mandiri: Dashboard Supabase > Authentication > Sign In / Providers > nonaktifkan "Allow new users to sign up" (akun hanya dibuat administrator).
