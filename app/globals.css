@@ -267,6 +267,47 @@
 /* Surat sisipan */
 .field.check{flex-direction:row;align-items:center;gap:8px;cursor:pointer}
 .field.check input{width:auto}
+
+/* Perbaikan cetak Lembar Disposisi di dalam AppShell */
+@media print {
+  .shell > .main:has(.overlay .printarea) {
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+
+  .shell > .main:has(.overlay .printarea) > *:not(.overlay) {
+    display: none !important;
+  }
+
+  .shell > .main:has(.overlay .printarea) > .overlay {
+    display: block !important;
+    position: static !important;
+    background: transparent !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .shell > .main:has(.overlay .printarea) > .overlay .modal {
+    display: block !important;
+    width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: 0 !important;
+  }
+
+  .shell > .main:has(.overlay .printarea) > .overlay .modal > *:not(.printarea) {
+    display: none !important;
+  }
+
+  .shell > .main:has(.overlay .printarea) > .overlay .printarea {
+    display: block !important;
+  }
+}
 .field.check span{color:#263b57;font-size:12px}
 
 /* Menghilangkan Garis Bawah di Menu Sidebar */
