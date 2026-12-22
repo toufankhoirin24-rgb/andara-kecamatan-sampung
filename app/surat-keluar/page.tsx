@@ -374,7 +374,7 @@ export default function SuratKeluarPage() {
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <button className="secondary" onClick={() => window.print()}><Printer size={17} /> Cetak Laporan PDF</button>
                 <button className="secondary" onClick={exportExcel}><ArrowDownToLine size={17} /> Ekspor Excel</button>
-                <button className="secondary" onClick={() => { setBForm({ letter_date: localISO(new Date()), classification_code: '', doc_type: 'KH', manager_id: '', destination: '', subjectsText: '' }); setBModal(true); }}>
+                <button className="primary" onClick={() => { setBForm({ letter_date: localISO(new Date()), classification_code: '', doc_type: 'KH', manager_id: '', destination: '', subjectsText: '' }); setBModal(true); }}>
                   <FilePlus2 size={17} /> Register Massal
                 </button>
                 <button className="primary" onClick={() => { setOForm(emptyOutgoing()); setOFile(null); setOModal(true); }}>
