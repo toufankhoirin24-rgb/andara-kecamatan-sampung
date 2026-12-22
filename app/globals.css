@@ -268,3 +268,6 @@
 .field.check{flex-direction:row;align-items:center;gap:8px;cursor:pointer}
 .field.check input{width:auto}
 .field.check span{color:#263b57;font-size:12px}
+
+/* Menghilangkan Garis Bawah di Menu Sidebar */
+.nav { text-decoration: none; }
