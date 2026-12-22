@@ -259,7 +259,120 @@ async function save() {
  function printSheet(){window.print();}
  const [outgoing,setOutgoing]=useState<OutgoingLetter[]>([]); const [managers,setManagers]=useState<Manager[]>(MANAGERS_FALLBACK); const [outReady,setOutReady]=useState(false);
  const [oqYear,setOqYear]=useState<number>(new Date().getFullYear()); const [oqManager,setOqManager]=useState(''); const [oqStatus,setOqStatus]=useState('Semua status'); const [oQuery,setOQuery]=useState('');
- const [oModal,setOModal]=useState(false); const [oForm,setOForm]=useState<OutgoingForm>(emptyOutgoing()); const [oFile,setOFile]=useState<File|null>(null); const [oSaving,setOSaving]=useState(false);
+ const [oModal,setOModal]=useState(false); 
+  const [bModal, setBModal] = useState(false);
+const [bForm, setBForm] = useState({
+  letter_date: localISO(new Date()),
+  classification_code: '',
+  doc_type: 'KH' as DocType,
+  manager_id: '',
+  destination: '',
+  subjectsText: ''
+});
+const [bSaving, setBSaving] = useState(false);
+const [bProgress, setBProgress] = useState('');
+
+const bSubjects = useMemo(
+  () => bForm.subjectsText.split('\n').map(s => s.trim()).filter(Boolean),
+  [bForm.subjectsText]
+);
+
+function openBulkOutgoingForm() {
+  setBForm({
+    letter_date: localISO(new Date()),
+    classification_code: '',
+    doc_type: 'KH',
+    manager_id: '',
+    destination: '',
+    subjectsText: ''
+  });
+  setBProgress('');
+  setBModal(true);
+}
+
+async function saveBulkOutgoing() {
+  if (!bForm.letter_date || !bForm.classification_code.trim() || !bForm.manager_id || !bForm.destination.trim()) {
+    setNotice('Lengkapi tanggal surat, kode klasifikasi, pengelola, dan tujuan surat.');
+    return;
+  }
+  if (!classItems || !classItems.some(i => i.code === bForm.classification_code.trim())) {
+    setNotice(classItems ? 'Pilih kode klasifikasi dari daftar yang tersedia.' : 'Daftar kode klasifikasi belum termuat.');
+    return;
+  }
+  if (bSubjects.length === 0) {
+    setNotice('Masukkan minimal satu perihal (1 baris = 1 surat).');
+    return;
+  }
+
+  setBSaving(true);
+  const created: OutgoingLetter[] = [];
+  let running = [...outgoing];
+
+  try {
+    for (let i = 0; i < bSubjects.length; i++) {
+      const subject = bSubjects[i];
+      setBProgress(`Menyimpan ${i + 1} dari ${bSubjects.length}...`);
+
+      const input: OutgoingInput = {
+        classification_code: bForm.classification_code.trim(),
+        doc_type: bForm.doc_type,
+        letter_date: bForm.letter_date,
+        manager_id: Number(bForm.manager_id),
+        subject,
+        destination: bForm.destination.trim()
+      };
+
+      let saved: OutgoingLetter;
+      if (supabase) {
+        const r = await createOutgoing(input, null);
+        saved = r.letter;
+      } else {
+        const yr = Number(input.letter_date.slice(0, 4));
+        const seq = nextOutgoingSeq(input.letter_date, running);
+        saved = {
+          id: crypto.randomUUID(),
+          letter_year: yr,
+          seq_no: seq,
+          sub_no: null,
+          is_insertion: false,
+          letter_no: buildLetterNo(input.classification_code, input.doc_type, seq, yr, null),
+          classification_code: input.classification_code,
+          doc_type: input.doc_type,
+          letter_date: input.letter_date,
+          manager_id: input.manager_id,
+          subject: input.subject,
+          destination: input.destination,
+          file_path: null,
+          status: 'Terbit',
+          cancel_reason: null,
+          cancelled_at: null,
+          created_at: new Date().toISOString()
+        };
+      }
+      created.push(saved);
+      running = [saved, ...running];
+    }
+
+    setOutgoing(v => [...created.reverse(), ...v]);
+    setOqYear(created[0].letter_year);
+    setOqManager('');
+    setOQuery('');
+    setOqStatus('Semua status');
+    setBModal(false);
+    setPage('outgoing');
+    setNotice(`Berhasil meregister ${created.length} surat keluar sekaligus (No. urut ${seqLabel(created[0])} s/d ${seqLabel(created[created.length - 1])}).`);
+  } catch (e) {
+    if (created.length > 0) {
+      setOutgoing(v => [...created.reverse(), ...v]);
+    }
+    setNotice(`Berhasil menyimpan ${created.length} dari ${bSubjects.length} surat. Gagal berikutnya: ${errMsg(e)}`);
+  } finally {
+    setBSaving(false);
+    setBProgress('');
+  }
+}
+  
+  const [oForm,setOForm]=useState<OutgoingForm>(emptyOutgoing()); const [oFile,setOFile]=useState<File|null>(null); const [oSaving,setOSaving]=useState(false);
  const [classItems,setClassItems]=useState<ClassItem[]|null>(null); const [classError,setClassError]=useState(false);
  useEffect(()=>{loadClassification().then(setClassItems).catch(()=>setClassError(true));},[]);
  useEffect(()=>{if(!authReady||(hasSupabase&&!userEmail)||role===null||role==='none')return;(async()=>{
@@ -331,7 +444,7 @@ async function save() {
   <aside className={'sidebar'+(collapsed?' collapsed':'')}><button className="sidebar-toggle" onClick={toggleSidebar} title={collapsed?'Perluas menu':'Minimize menu'} aria-label="Toggle sidebar">{collapsed?<PanelLeftOpen size={17}/>:<PanelLeftClose size={17}/>}</button><div className="brand"><div className="brandmark"><img src="/logo-ponorogo.png" alt="Logo Kabupaten Ponorogo" style={{width:"26px",height:"26px",maxWidth:"26px",maxHeight:"26px",objectFit:"contain"}}/></div><div className="leading-none"><div><b>ANDARA</b><small>Kecamatan Sampung</small></div></div></div><div className="navlabel">MENU UTAMA</div>{role==='admin'&&<button title="Dashboard" className={page==='dashboard'?'nav active':'nav'} onClick={()=>setPage('dashboard')}><LayoutDashboard size={18}/> Dashboard</button>}{role==='admin'&&<button title="Surat Masuk" className={page==='letters'?'nav active':'nav'} onClick={()=>setPage('letters')}><Mail size={18}/> Surat Masuk <span className="navcount">{letters.length}</span></button>}<button title="Surat Keluar" className={page==='outgoing'?'nav active':'nav'} onClick={()=>setPage('outgoing')}><Send size={18}/> Surat Keluar <span className="navcount">{outgoing.length}</span></button>{role==='admin'&&<button title="Arsip Disposisi" className={page==='archive'?'nav active':'nav'} onClick={()=>{setPage('archive');setFilter('Sudah didisposisi')}}><Archive size={18}/> Arsip Disposisi</button>}{role==='admin'&&<button title="Riwayat Pengiriman WhatsApp" className={page==='whatsapp'?'nav active':'nav'} onClick={()=>{setPage('whatsapp');loadWhatsappLogs();}}><MessageCircle size={18}/> Riwayat WhatsApp <span className="navcount">{whatsappLogs.length}</span></button>}<div className="sidebar-bottom"><div className="secure"><ShieldCheck size={17}/><span><b>Administrasi Surat</b><small>Lingkungan Kecamatan</small></span></div><small className="version">ANDARA v1.0 · 2026</small></div></aside>
   <section className="main"><header className="topbar"><div><div className="crumb">Kecamatan Sampung <span>/</span> {page==='dashboard'?'Dashboard':page==='archive'?'Arsip Disposisi':page==='outgoing'?'Surat Keluar':page==='whatsapp'?'Riwayat Pengiriman WhatsApp':'Surat Masuk'}</div><h1>{page==='dashboard'?'Dashboard':page==='archive'?'Arsip Disposisi':page==='outgoing'?'Daftar Surat Keluar':page==='whatsapp'?'Riwayat Pengiriman WhatsApp':'Daftar Surat Masuk'}</h1></div><div className="topright"><span className={'connection '+(hasSupabase?'connected':'local')}>{hasSupabase?'● Supabase terhubung':'● Mode demo lokal'}</span>{role==='outgoing_only'&&<span className="connection local">Akses: Surat Keluar</span>}<div className="avatar" title={hasSupabase?'Keluar'+(userEmail?' ('+userEmail+')':''):'Lihat halaman login (demo)'} onClick={hasSupabase?logout:()=>router.push('/login')} style={{cursor:'pointer'}}>↪</div></div></header>
   {notice&&<div className="notice" onClick={()=>setNotice('')}>{notice}<X size={15}/></div>}
-  {page==='dashboard'?<><div className="welcome"><div><div className="eyebrow">PUSAT ADMINISTRASI SURAT</div><h2>Selamat datang di ANDARA</h2><p>Kelola pencatatan surat masuk dan persiapkan lembar disposisi Camat dalam satu tempat.</p></div><div style={{display:'flex',gap:'8px',flexWrap:'wrap'}}><button className="secondary" onClick={openOutgoingForm}><Send size={17}/> Catat Surat Keluar</button><button className="primary" onClick={()=>setModal(true)}><Plus size={17}/> Catat Surat Masuk</button></div></div>{<div className="periodbar"><span className="periodlabel"><CalendarDays size={14}/> Periode</span><div className="periodtabs" role="tablist">{([['all','Semua'],['today','Hari ini'],['month','Bulan ini'],['year','Tahun ini'],['range','Rentang tanggal']] as const).map(([k,t])=><button key={k} className={period===k?'periodbtn active':'periodbtn'} onClick={()=>setPeriod(k)} role="tab" aria-selected={period===k}>{t}</button>)}</div>{period==='range'&&<span className="rangefields"><input type="date" value={dateFrom} max={dateTo||undefined} onChange={e=>setDateFrom(e.target.value)} aria-label="Dari tanggal"/><span>s/d</span><input type="date" value={dateTo} min={dateFrom||undefined} onChange={e=>setDateTo(e.target.value)} aria-label="Sampai tanggal"/></span>}</div>}<div className="stats"><div className="stat"><div className="stat-icon blue"><Mail size={20}/></div><div><small>Total Surat Masuk</small><strong>{periodLetters.length}</strong><span>{periodLabel}</span></div></div><div className="stat"><div className="stat-icon violet"><Send size={20}/></div><div><small>Total Surat Keluar</small><strong>{periodOutgoing.length}</strong><span>{periodLabel}</span></div></div><div className="stat"><div className="stat-icon amber"><CalendarDays size={20}/></div><div><small>Belum Didisposisi</small><strong>{pending}</strong><span>Menunggu arahan Camat</span></div></div><div className="stat"><div className="stat-icon green"><ShieldCheck size={20}/></div><div><small>Sudah Didisposisi</small><strong>{done}</strong><span>Sudah memiliki arahan</span></div></div></div><OutgoingDashboard letters={letters} outgoing={outgoing} managers={managers} years={outYears} onSeeAll={()=>setPage('outgoing')} managerName={managerName}/><div className="panel"><div className="panel-head"><div><h3>Surat Masuk Terbaru</h3><p>Periode: {periodLabel}</p></div><button className="textbtn" onClick={()=>setPage('letters')}>Lihat semua <span>→</span></button></div><LetterTable rows={periodLetters.slice(0,5)} onSelect={(letter)=>{setSelected(letter);setSelectedDestinations(getDestinations(letter.destination));}} onDelete={remove} onEdit={openEdit}/></div></>:page==='outgoing'?<OutgoingRegister rows={outFiltered} years={outYears} year={oqYear} setYear={setOqYear} managers={managers} manager={oqManager} setManager={setOqManager} status={oqStatus} setStatus={setOqStatus} query={oQuery} setQuery={setOQuery} managerName={managerName} onAdd={openOutgoingForm} onPrint={()=>window.print()} onExport={exportOutgoingExcel} onCancel={cancelOutgoingLetter} onOpenFile={openOutgoingPdf} onAttach={attachOutgoingFile}/>:page==='whatsapp'?<div className="panel listing"><div className="panel-head"><div><h3>Riwayat Pengiriman WhatsApp</h3><p>{filteredWhatsappLogs.length} catatan pengiriman ditemukan</p></div><button className="secondary" onClick={loadWhatsappLogs} disabled={whatsappLoading}><RefreshCw size={16}/> {whatsappLoading?'Memuat...':'Muat Ulang'}</button></div><div className="stats" style={{gridTemplateColumns:'repeat(3,minmax(0,1fr))'}}><div className="stat"><div className="stat-icon green"><MessageCircle size={20}/></div><div><small>Terkirim</small><strong>{whatsappLogs.filter(x=>x.status==='Terkirim').length}</strong></div></div><div className="stat"><div className="stat-icon amber"><MessageCircle size={20}/></div><div><small>Menunggu</small><strong>{whatsappLogs.filter(x=>x.status==='Menunggu').length}</strong></div></div><div className="stat"><div className="stat-icon violet"><MessageCircle size={20}/></div><div><small>Gagal</small><strong>{whatsappLogs.filter(x=>x.status==='Gagal').length}</strong></div></div></div>{whatsappError&&<div className="notice">{whatsappError}</div>}<div className="toolbar"><div className="search"><Search size={17}/><input placeholder="Cari nama pegawai, nomor, atau kegiatan..." value={whatsappQuery} onChange={e=>setWhatsappQuery(e.target.value)}/></div><div className="selectwrap"><ListFilter size={16}/><select value={whatsappStatus} onChange={e=>setWhatsappStatus(e.target.value)}><option>Semua status</option><option>Terkirim</option><option>Menunggu</option><option>Gagal</option></select><ChevronDown size={15}/></div></div><div className="tablewrap"><table><thead><tr><th>Penerima</th><th>Agenda</th><th>Tanggal Kegiatan</th><th>Status</th><th>Waktu Kirim</th><th>Pesan</th></tr></thead><tbody>{filteredWhatsappLogs.length===0?<tr><td colSpan={6} className="empty">{whatsappLoading?'Memuat riwayat...':'Belum ada riwayat pengiriman.'}</td></tr>:filteredWhatsappLogs.map(log=><tr key={log.id}><td><b>{log.nama_pegawai||'-'}</b><small className="subline">{log.nomor_whatsapp||'-'}</small></td><td className="subject">{log.nama_kegiatan||'Agenda tidak ditemukan'}</td><td>{log.tanggal_kegiatan?fmt(log.tanggal_kegiatan):'-'}</td><td><span className={'status '+(log.status==='Terkirim'?'done':log.status==='Gagal'?'cancelled':'pending')}>{log.status}</span></td><td>{log.waktu_kirim?new Date(log.waktu_kirim).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'-'}</td><td>{log.pesan?<details><summary style={{cursor:'pointer',color:'#1769aa'}}>Lihat pesan</summary><pre style={{whiteSpace:'pre-wrap',fontFamily:'inherit',fontSize:'12px',maxWidth:'320px'}}>{log.pesan}</pre></details>:'-'}</td></tr>)}</tbody></table></div></div>:<div className="panel listing"><div className="panel-head"><div><h3>{page==='archive'?'Surat yang Telah Didisposisi':'Seluruh Surat Masuk'}</h3><p>{filtered.length} data ditemukan</p></div><div className="row-actions" style={{display:"flex",gap:"8px",alignItems:"center",flexWrap:"wrap"}}>{page==='archive'&&<button className="secondary" onClick={printArchiveReport}><Printer size={17}/> Cetak Laporan PDF</button>}<button className="primary" onClick={()=>setModal(true)}><Plus size={17}/> Catat Surat</button></div></div><div className="toolbar"><div className="search"><Search size={17}/><input placeholder="Cari nomor, asal surat, atau perihal..." value={query} onChange={e=>setQuery(e.target.value)}/></div><div className="selectwrap"><ListFilter size={16}/><select value={filter} onChange={e=>setFilter(e.target.value)}><option>Semua status</option><option>Belum didisposisi</option><option>Sudah didisposisi</option></select><ChevronDown size={15}/></div></div><LetterTable rows={filtered} showDestination={page==='archive'} showAgenda={page==='archive'} agendaExists={id=>!!agendaByLetter[id]} onAgenda={openAgenda} onSelect={(letter)=>{setSelected(letter);setSelectedDestinations(getDestinations(letter.destination));}} onDelete={remove} onEdit={openEdit}/></div>}
+  {page==='dashboard'?<><div className="welcome"><div><div className="eyebrow">PUSAT ADMINISTRASI SURAT</div><h2>Selamat datang di ANDARA</h2><p>Kelola pencatatan surat masuk dan persiapkan lembar disposisi Camat dalam satu tempat.</p></div><div style={{display:'flex',gap:'8px',flexWrap:'wrap'}}><button className="secondary" onClick={openOutgoingForm}><Send size={17}/> Catat Surat Keluar</button><button className="primary" onClick={()=>setModal(true)}><Plus size={17}/> Catat Surat Masuk</button></div></div>{<div className="periodbar"><span className="periodlabel"><CalendarDays size={14}/> Periode</span><div className="periodtabs" role="tablist">{([['all','Semua'],['today','Hari ini'],['month','Bulan ini'],['year','Tahun ini'],['range','Rentang tanggal']] as const).map(([k,t])=><button key={k} className={period===k?'periodbtn active':'periodbtn'} onClick={()=>setPeriod(k)} role="tab" aria-selected={period===k}>{t}</button>)}</div>{period==='range'&&<span className="rangefields"><input type="date" value={dateFrom} max={dateTo||undefined} onChange={e=>setDateFrom(e.target.value)} aria-label="Dari tanggal"/><span>s/d</span><input type="date" value={dateTo} min={dateFrom||undefined} onChange={e=>setDateTo(e.target.value)} aria-label="Sampai tanggal"/></span>}</div>}<div className="stats"><div className="stat"><div className="stat-icon blue"><Mail size={20}/></div><div><small>Total Surat Masuk</small><strong>{periodLetters.length}</strong><span>{periodLabel}</span></div></div><div className="stat"><div className="stat-icon violet"><Send size={20}/></div><div><small>Total Surat Keluar</small><strong>{periodOutgoing.length}</strong><span>{periodLabel}</span></div></div><div className="stat"><div className="stat-icon amber"><CalendarDays size={20}/></div><div><small>Belum Didisposisi</small><strong>{pending}</strong><span>Menunggu arahan Camat</span></div></div><div className="stat"><div className="stat-icon green"><ShieldCheck size={20}/></div><div><small>Sudah Didisposisi</small><strong>{done}</strong><span>Sudah memiliki arahan</span></div></div></div><OutgoingDashboard letters={letters} outgoing={outgoing} managers={managers} years={outYears} onSeeAll={()=>setPage('outgoing')} managerName={managerName}/><div className="panel"><div className="panel-head"><div><h3>Surat Masuk Terbaru</h3><p>Periode: {periodLabel}</p></div><button className="textbtn" onClick={()=>setPage('letters')}>Lihat semua <span>→</span></button></div><LetterTable rows={periodLetters.slice(0,5)} onSelect={(letter)=>{setSelected(letter);setSelectedDestinations(getDestinations(letter.destination));}} onDelete={remove} onEdit={openEdit}/></div></>:page==='outgoing'?<OutgoingRegister onBulkAdd={openBulkOutgoingForm} rows={outFiltered} years={outYears} year={oqYear} setYear={setOqYear} managers={managers} manager={oqManager} setManager={setOqManager} status={oqStatus} setStatus={setOqStatus} query={oQuery} setQuery={setOQuery} managerName={managerName} onAdd={openOutgoingForm} onPrint={()=>window.print()} onExport={exportOutgoingExcel} onCancel={cancelOutgoingLetter} onOpenFile={openOutgoingPdf} onAttach={attachOutgoingFile}/>:page==='whatsapp'?<div className="panel listing"><div className="panel-head"><div><h3>Riwayat Pengiriman WhatsApp</h3><p>{filteredWhatsappLogs.length} catatan pengiriman ditemukan</p></div><button className="secondary" onClick={loadWhatsappLogs} disabled={whatsappLoading}><RefreshCw size={16}/> {whatsappLoading?'Memuat...':'Muat Ulang'}</button></div><div className="stats" style={{gridTemplateColumns:'repeat(3,minmax(0,1fr))'}}><div className="stat"><div className="stat-icon green"><MessageCircle size={20}/></div><div><small>Terkirim</small><strong>{whatsappLogs.filter(x=>x.status==='Terkirim').length}</strong></div></div><div className="stat"><div className="stat-icon amber"><MessageCircle size={20}/></div><div><small>Menunggu</small><strong>{whatsappLogs.filter(x=>x.status==='Menunggu').length}</strong></div></div><div className="stat"><div className="stat-icon violet"><MessageCircle size={20}/></div><div><small>Gagal</small><strong>{whatsappLogs.filter(x=>x.status==='Gagal').length}</strong></div></div></div>{whatsappError&&<div className="notice">{whatsappError}</div>}<div className="toolbar"><div className="search"><Search size={17}/><input placeholder="Cari nama pegawai, nomor, atau kegiatan..." value={whatsappQuery} onChange={e=>setWhatsappQuery(e.target.value)}/></div><div className="selectwrap"><ListFilter size={16}/><select value={whatsappStatus} onChange={e=>setWhatsappStatus(e.target.value)}><option>Semua status</option><option>Terkirim</option><option>Menunggu</option><option>Gagal</option></select><ChevronDown size={15}/></div></div><div className="tablewrap"><table><thead><tr><th>Penerima</th><th>Agenda</th><th>Tanggal Kegiatan</th><th>Status</th><th>Waktu Kirim</th><th>Pesan</th></tr></thead><tbody>{filteredWhatsappLogs.length===0?<tr><td colSpan={6} className="empty">{whatsappLoading?'Memuat riwayat...':'Belum ada riwayat pengiriman.'}</td></tr>:filteredWhatsappLogs.map(log=><tr key={log.id}><td><b>{log.nama_pegawai||'-'}</b><small className="subline">{log.nomor_whatsapp||'-'}</small></td><td className="subject">{log.nama_kegiatan||'Agenda tidak ditemukan'}</td><td>{log.tanggal_kegiatan?fmt(log.tanggal_kegiatan):'-'}</td><td><span className={'status '+(log.status==='Terkirim'?'done':log.status==='Gagal'?'cancelled':'pending')}>{log.status}</span></td><td>{log.waktu_kirim?new Date(log.waktu_kirim).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'-'}</td><td>{log.pesan?<details><summary style={{cursor:'pointer',color:'#1769aa'}}>Lihat pesan</summary><pre style={{whiteSpace:'pre-wrap',fontFamily:'inherit',fontSize:'12px',maxWidth:'320px'}}>{log.pesan}</pre></details>:'-'}</td></tr>)}</tbody></table></div></div>:<div className="panel listing"><div className="panel-head"><div><h3>{page==='archive'?'Surat yang Telah Didisposisi':'Seluruh Surat Masuk'}</h3><p>{filtered.length} data ditemukan</p></div><div className="row-actions" style={{display:"flex",gap:"8px",alignItems:"center",flexWrap:"wrap"}}>{page==='archive'&&<button className="secondary" onClick={printArchiveReport}><Printer size={17}/> Cetak Laporan PDF</button>}<button className="primary" onClick={()=>setModal(true)}><Plus size={17}/> Catat Surat</button></div></div><div className="toolbar"><div className="search"><Search size={17}/><input placeholder="Cari nomor, asal surat, atau perihal..." value={query} onChange={e=>setQuery(e.target.value)}/></div><div className="selectwrap"><ListFilter size={16}/><select value={filter} onChange={e=>setFilter(e.target.value)}><option>Semua status</option><option>Belum didisposisi</option><option>Sudah didisposisi</option></select><ChevronDown size={15}/></div></div><LetterTable rows={filtered} showDestination={page==='archive'} showAgenda={page==='archive'} agendaExists={id=>!!agendaByLetter[id]} onAgenda={openAgenda} onSelect={(letter)=>{setSelected(letter);setSelectedDestinations(getDestinations(letter.destination));}} onDelete={remove} onEdit={openEdit}/></div>}
   <footer>© 2026 Kecamatan Sampung · ANDARA <span>Data administrasi surat masuk</span></footer>
   {page==='archive'&&!selected&&<ArchiveReportPrint rows={archiveReportRows}/>}
   {page==='outgoing'&&!oModal&&<OutgoingReportPrint rows={outFiltered} year={oqYear} managerLabel={oqManager?managerName(Number(oqManager)):'Semua pengelola'} managerName={managerName}/>}
@@ -367,6 +480,91 @@ async function save() {
    <Field label="Tujuan Surat *" wide><input value={oForm.destination} onChange={e=>setOForm({...oForm,destination:e.target.value})}/></Field>
    <Field label="Unggah File Surat (Opsional)" wide><input type="file" accept="application/pdf" onChange={e=>setOFile(e.target.files?.[0]||null)}/><small>PDF hasil scan surat, maksimal 5 MB.</small></Field>
   </div><div className="modalfoot"><button className="secondary" disabled={oSaving} onClick={()=>setOModal(false)}>Batal</button><button className="primary" disabled={oSaving} onClick={saveOutgoing}><FilePlus2 size={17}/> {oSaving?'Menyimpan...':'Simpan Surat'}</button></div></div></div>}
+
+  {bModal && (
+  <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget && !bSaving) setBModal(false); }}>
+    <div className="modal">
+      <div className="modalhead">
+        <div>
+          <h3>Register Surat Keluar Massal</h3>
+          <p>Kode klasifikasi, jenis naskah, tujuan, dan pengelola sama; beda perihal saja.</p>
+        </div>
+        <button className="iconbtn" disabled={bSaving} onClick={() => setBModal(false)}><X /></button>
+      </div>
+
+      <div className="formgrid">
+        <div className="field wide">
+          <span>Kode Klasifikasi *</span>
+          <ClassificationPicker
+            value={bForm.classification_code}
+            items={classItems}
+            loadError={classError}
+            onChange={code => setBForm(f => ({ ...f, classification_code: code }))}
+          />
+        </div>
+
+        <Field label="Tanggal Surat *">
+          <input
+            type="date"
+            value={bForm.letter_date}
+            onChange={e => setBForm({ ...bForm, letter_date: e.target.value })}
+          />
+        </Field>
+
+        <Field label="Jenis Naskah *">
+          <select
+            value={bForm.doc_type}
+            onChange={e => setBForm({ ...bForm, doc_type: e.target.value as DocType })}
+          >
+            {DOC_TYPES.map(d => (
+              <option key={d.code} value={d.code}>{d.code} – {d.label}</option>
+            ))}
+          </select>
+        </Field>
+
+        <Field label="Pengelola / Seksi *" wide>
+          <select
+            value={bForm.manager_id}
+            onChange={e => setBForm({ ...bForm, manager_id: e.target.value })}
+          >
+            <option value="" disabled>Pilih pengelola / seksi</option>
+            {managers.map(m => (
+              <option key={m.id} value={String(m.id)}>{m.name}</option>
+            ))}
+          </select>
+        </Field>
+
+        <Field label="Tujuan Surat *" wide>
+          <input
+            value={bForm.destination}
+            onChange={e => setBForm({ ...bForm, destination: e.target.value })}
+          />
+        </Field>
+
+        <Field label={`Daftar Perihal * (1 baris = 1 surat · ${bSubjects.length} surat siap diregister)`} wide>
+          <textarea
+            rows={7}
+            placeholder={'Contoh:\nUndangan Rapat Koordinasi Desa Sampung\nUndangan Rapat Koordinasi Desa Jenangan\nUndangan Rapat Koordinasi Desa Ringinputih'}
+            value={bForm.subjectsText}
+            onChange={e => setBForm({ ...bForm, subjectsText: e.target.value })}
+          />
+          <small>
+            Baris kosong otomatis diabaikan. Nomor naskah akan dibuat berurutan otomatis mulai dari nomor{' '}
+            {nextOutgoingSeq(bForm.letter_date || localISO(new Date()), outgoing)}.
+          </small>
+        </Field>
+      </div>
+
+      <div className="modalfoot">
+        <button className="secondary" disabled={bSaving} onClick={() => setBModal(false)}>Batal</button>
+        <button className="primary" disabled={bSaving || bSubjects.length === 0} onClick={saveBulkOutgoing}>
+          <FilePlus2 size={17} /> {bSaving ? bProgress : `Register ${bSubjects.length} Surat`}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
+   
   {agendaModal&&agendaLetter&&<div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget&&!agendaSaving)setAgendaModal(false);}}><div className="modal"><div className="modalhead"><div><div className="eyebrow">AGENDA KEGIATAN</div><h3>{agendaByLetter[agendaLetter.id]?'Lihat / Edit Agenda':'Tambah Agenda'}</h3><p>{agendaLetter.agenda_no} · {agendaLetter.subject}</p></div><button className="iconbtn" onClick={()=>!agendaSaving&&setAgendaModal(false)}><X/></button></div><div className="formgrid"><Field label="Nama Kegiatan *" wide><input value={agendaForm.nama_kegiatan} onChange={e=>setAgendaForm({...agendaForm,nama_kegiatan:e.target.value})} placeholder="Nama kegiatan sesuai undangan"/></Field><Field label="Tanggal Kegiatan *"><input type="date" value={agendaForm.tanggal_kegiatan} onChange={e=>setAgendaForm({...agendaForm,tanggal_kegiatan:e.target.value})}/></Field><Field label="Waktu Kegiatan *"><input type="time" value={agendaForm.waktu_kegiatan} onChange={e=>setAgendaForm({...agendaForm,waktu_kegiatan:e.target.value})}/></Field><Field label="Tempat Kegiatan *" wide><input value={agendaForm.tempat_kegiatan} onChange={e=>setAgendaForm({...agendaForm,tempat_kegiatan:e.target.value})} placeholder="Lokasi kegiatan"/></Field><Field label="Keterangan" wide><textarea rows={3} value={agendaForm.keterangan} onChange={e=>setAgendaForm({...agendaForm,keterangan:e.target.value})}/></Field><Field label="Status Agenda"><select value={agendaForm.status} onChange={e=>setAgendaForm({...agendaForm,status:e.target.value as 'Aktif'|'Dibatalkan'})}><option value="Aktif">Aktif</option><option value="Dibatalkan">Dibatalkan</option></select></Field><label className="field check"><input type="checkbox" checked={agendaForm.pengingat_aktif} onChange={e=>setAgendaForm({...agendaForm,pengingat_aktif:e.target.checked})}/><span>Aktifkan pengingat WhatsApp pukul 06.00 WIB pada hari kegiatan</span></label><div className="field wide"><span>Penerima Pengingat (otomatis dari disposisi)</span><div style={{border:'1px solid #dce3eb',borderRadius:8,padding:12,display:'flex',flexWrap:'wrap',gap:8}}>{getDestinations(agendaLetter.destination).length?getDestinations(agendaLetter.destination).map(name=><span key={name} style={{background:'#f1f5f9',borderRadius:6,padding:'5px 8px',fontSize:12}}>{name}</span>):<small>Belum ada penerima disposisi. Simpan disposisi terlebih dahulu.</small>}</div><small>Nomor WhatsApp diambil dari tabel pegawai_whatsapp. Tidak perlu memilih penerima ulang.</small></div></div><div className="modalfoot"><button className="secondary" disabled={agendaSaving} onClick={()=>setAgendaModal(false)}>Batal</button><button className="primary" disabled={agendaSaving} onClick={saveAgenda}><CalendarDays size={17}/>{agendaSaving?'Menyimpan...':'Simpan Agenda'}</button></div></div></div>}
   {selected&&<div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setSelected(null);}}><div className="modal detailmodal"><div className="modalhead"><div><div className="eyebrow">DETAIL SURAT MASUK</div><h3>{selected.agenda_no}</h3><p>{selected.subject}</p></div><button className="iconbtn" onClick={()=>setSelected(null)}><X/></button></div><div className="detailgrid"><div><small>Nomor Surat</small><b>{selected.letter_no}</b></div><div><small>Tanggal Surat</small><b>{fmt(selected.letter_date)}</b></div><div><small>Tanggal Diterima</small><b>{fmt(selected.received_date)}</b></div><div><small>Asal Surat</small><b>{selected.sender}</b></div></div><div className="dispositionform"><h4>Data Disposisi Camat</h4><Field label="Instruksi / Petunjuk"><textarea rows={3} value={selected.instruction||''} onChange={e=>setSelected({...selected,instruction:e.target.value})}/></Field><Field label="Diteruskan Kepada (Pilih satu atau lebih pegawai)" wide>
   <div className="employee-picker" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:'10px 18px',marginTop:'8px'}}>
@@ -502,8 +700,8 @@ function OutgoingTable({rows,managerName,actions,onCancel,onOpenFile,onAttach}:{
  return <div className="tablewrap"><table><thead><tr>{head('Nomor Naskah','letter_no')}{head('Tanggal Surat','letter_date')}{head('Perihal','subject')}{head('Tujuan','destination')}{head('Pengelola','manager_id')}{head('Status','status')}{actions&&<th>Aksi</th>}</tr></thead><tbody>{sortedRows.length===0?<tr><td colSpan={actions?7:6} className="empty">Belum ada data surat keluar yang sesuai.</td></tr>:sortedRows.map(l=><tr key={l.id}><td><div style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}><b>{l.letter_no}</b><button type="button" className="iconbtn" title="Salin nomor surat" aria-label="Salin nomor surat" onClick={async()=>{const ok=await copyLetterNumber(l.letter_no);setCopiedId(ok?l.id:'');if(ok)setTimeout(()=>setCopiedId(current=>current===l.id?'':current),1800);}} style={{padding:4}}>{copiedId===l.id?'Tersalin':<Copy size={14}/>}</button></div><small className="subline">No. urut {seqLabel(l)}{l.is_insertion?' · sisipan':''}</small></td><td>{fmt(l.letter_date)}</td><td className="subject">{l.subject}</td><td className="sender">{l.destination}</td><td className="sender">{managerName(l.manager_id)}</td><td><span className={'status '+(l.status==='Terbit'?'done':'cancelled')}>{l.status}</span>{l.cancel_reason&&<small className="subline">{l.cancel_reason}</small>}</td>{actions&&<td><div className="actions">{l.file_path&&<button title="Buka file PDF" onClick={()=>onOpenFile?.(l)}><FileText size={16}/></button>}{!l.file_path&&l.status==='Terbit'&&<label title="Unggah file PDF" className="iconbtn filelabel"><Plus size={16}/><input type="file" accept="application/pdf" hidden onChange={e=>{const f=e.target.files?.[0];if(f)onAttach?.(l,f);e.target.value='';}}/></label>}{l.status==='Terbit'&&<button className="danger" title="Batalkan surat" onClick={()=>onCancel?.(l)}><Ban size={16}/></button>}</div></td>}</tr>)}</tbody></table></div>;
 }
 
-function OutgoingRegister(p:{rows:OutgoingLetter[];years:number[];year:number;setYear:(y:number)=>void;managers:Manager[];manager:string;setManager:(v:string)=>void;status:string;setStatus:(v:string)=>void;query:string;setQuery:(v:string)=>void;managerName:(id:number)=>string;onAdd:()=>void;onPrint:()=>void;onExport:()=>void;onCancel:(l:OutgoingLetter)=>void;onOpenFile:(l:OutgoingLetter)=>void;onAttach:(l:OutgoingLetter,f:File)=>void}){
- return <div className="panel listing"><div className="panel-head"><div><h3>Seluruh Surat Keluar</h3><p>{p.rows.length} data ditemukan</p></div><div style={{display:'flex',gap:'8px',alignItems:'center',flexWrap:'wrap'}}><button className="secondary" onClick={p.onPrint}><Printer size={17}/> Cetak Laporan PDF</button><button className="secondary" onClick={p.onExport}><ArrowDownToLine size={17}/> Ekspor Excel</button><button className="primary" onClick={p.onAdd}><Plus size={17}/> Catat Surat Keluar</button></div></div>
+function OutgoingRegister(p:{onBulkAdd: () => void;rows:OutgoingLetter[];years:number[];year:number;setYear:(y:number)=>void;managers:Manager[];manager:string;setManager:(v:string)=>void;status:string;setStatus:(v:string)=>void;query:string;setQuery:(v:string)=>void;managerName:(id:number)=>string;onAdd:()=>void;onPrint:()=>void;onExport:()=>void;onCancel:(l:OutgoingLetter)=>void;onOpenFile:(l:OutgoingLetter)=>void;onAttach:(l:OutgoingLetter,f:File)=>void}){
+ return <div className="panel listing"><div className="panel-head"><div><h3>Seluruh Surat Keluar</h3><p>{p.rows.length} data ditemukan</p></div><div style={{display:'flex',gap:'8px',alignItems:'center',flexWrap:'wrap'}}><button className="secondary" onClick={p.onPrint}><Printer size={17}/> Cetak Laporan PDF</button><button className="secondary" onClick={p.onExport}><ArrowDownToLine size={17}/> Ekspor Excel</button><button className="primary" onClick={p.onAdd}><Plus size={17}/> Catat Surat Keluar</button></div></div> <button className="secondary" onClick={p.onBulkAdd}><FilePlus2 size={17}/> Register Massal</button>
  <div className="toolbar"><div className="search"><Search size={17}/><input placeholder="Cari nomor naskah, perihal, atau tujuan..." value={p.query} onChange={e=>p.setQuery(e.target.value)}/></div>
   <div className="selectwrap"><CalendarDays size={16}/><select value={p.year} onChange={e=>p.setYear(Number(e.target.value))}>{p.years.map(y=><option key={y} value={y}>{y}</option>)}</select><ChevronDown size={15}/></div>
   <div className="selectwrap"><ListFilter size={16}/><select value={p.manager} onChange={e=>p.setManager(e.target.value)}><option value="">Semua pengelola</option>{p.managers.map(m=><option key={m.id} value={String(m.id)}>{m.name}</option>)}</select><ChevronDown size={15}/></div>
