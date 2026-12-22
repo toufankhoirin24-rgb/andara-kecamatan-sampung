@@ -1,9 +1,38 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { supabase, hasSupabase } from '@/lib/supabase';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, FilePlus2, FileText, ListFilter, Pencil, Plus, Printer, Search, Trash2, X } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  CalendarDays,
+  ChevronDown,
+  FilePlus2,
+  FileText,
+  ListFilter,
+  Pencil,
+  Plus,
+  Printer,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
 import AppShell from '../components/AppShell';
-import { EMPLOYEE_LIST, ORIGIN_LIST, type Letter, emptyLetter, fmt, getDestinations, nextAgendaNo } from '../components/types';
+import {
+  EMPLOYEE_LIST,
+  ORIGIN_LIST,
+  type Letter,
+  emptyLetter,
+  fmt,
+  getDestinations,
+  nextAgendaNo,
+} from '../components/types';
+
+const MONTH_OPTS = [
+  ['01', 'Januari'], ['02', 'Februari'], ['03', 'Maret'], ['04', 'April'],
+  ['05', 'Mei'], ['06', 'Juni'], ['07', 'Juli'], ['08', 'Agustus'],
+  ['09', 'September'], ['10', 'Oktober'], ['11', 'November'], ['12', 'Desember'],
+];
 
 function Field({ label, children, wide = false }: { label: string; children: React.ReactNode; wide?: boolean }) {
   return (
@@ -69,6 +98,13 @@ export default function SuratMasukPage() {
   const [notice, setNotice] = useState('');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('Semua status');
+
+  // Filter periode (Tahun, Bulan, Rentang Tanggal)
+  const [year, setYear] = useState<number>(new Date().getFullYear());
+  const [month, setMonth] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+
   const [modal, setModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyLetter);
@@ -79,7 +115,10 @@ export default function SuratMasukPage() {
   useEffect(() => {
     (async () => {
       if (supabase) {
-        const { data, error } = await supabase.from('incoming_letters').select('*').order('received_date', { ascending: false });
+        const { data, error } = await supabase
+          .from('incoming_letters')
+          .select('*')
+          .order('received_date', { ascending: false });
         if (!error && data) setLetters(data as Letter[]);
         else setNotice('Tidak dapat memuat data: ' + error?.message);
       } else {
@@ -91,14 +130,32 @@ export default function SuratMasukPage() {
     })();
   }, []);
 
+  const hasRange = !!(dateFrom || dateTo);
+
+  const years = useMemo(() => {
+    const s = new Set<number>([new Date().getFullYear()]);
+    letters.forEach((l) => {
+      const y = Number((l.received_date || '').slice(0, 4));
+      if (y) s.add(y);
+    });
+    return Array.from(s).sort((a, b) => b - a);
+  }, [letters]);
+
   const filtered = useMemo(
     () =>
-      letters.filter(
-        (l) =>
+      letters.filter((l) => {
+        const d = (l.received_date || '').slice(0, 10);
+        const matchDate = hasRange
+          ? (!dateFrom || d >= dateFrom) && (!dateTo || d <= dateTo)
+          : Number(d.slice(0, 4)) === year && (!month || d.slice(5, 7) === month);
+
+        return (
+          matchDate &&
           (filter === 'Semua status' || l.status === filter) &&
           [l.agenda_no, l.letter_no, l.sender, l.subject].join(' ').toLowerCase().includes(query.toLowerCase())
-      ),
-    [letters, filter, query]
+        );
+      }),
+    [letters, year, month, dateFrom, dateTo, hasRange, filter, query]
   );
 
   const sortedRows = useMemo(
@@ -112,6 +169,16 @@ export default function SuratMasukPage() {
     [filtered, sort]
   );
 
+  const periodLabel = (() => {
+    if (hasRange) {
+      if (dateFrom && dateTo) return `${fmt(dateFrom)} – ${fmt(dateTo)}`;
+      if (dateFrom) return `Sejak ${fmt(dateFrom)}`;
+      return `Sampai ${fmt(dateTo)}`;
+    }
+    const mName = MONTH_OPTS.find(([v]) => v === month)?.[1];
+    return mName ? `${mName} ${year}` : `Tahun ${year}`;
+  })();
+
   const changeSort = (key: string) =>
     setSort((cur) => (cur.key === key ? { key, dir: cur.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }));
 
@@ -120,7 +187,18 @@ export default function SuratMasukPage() {
       <button
         type="button"
         onClick={() => changeSort(key)}
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 5, border: 0, background: 'transparent', font: 'inherit', fontWeight: 700, color: 'inherit', padding: 0, cursor: 'pointer' }}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 5,
+          border: 0,
+          background: 'transparent',
+          font: 'inherit',
+          fontWeight: 700,
+          color: 'inherit',
+          padding: 0,
+          cursor: 'pointer',
+        }}
       >
         {label}
         {sort.key === key ? (sort.dir === 'asc' ? <ArrowUp size={13} /> : <ArrowDown size={13} />) : <ArrowUpDown size={13} opacity={0.55} />}
@@ -258,15 +336,38 @@ export default function SuratMasukPage() {
                 <h3>Seluruh Surat Masuk</h3>
                 <p>{filtered.length} data ditemukan</p>
               </div>
-              <button className="primary" onClick={() => setModal(true)}>
-                <Plus size={17} /> Catat Surat
-              </button>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <button className="secondary" onClick={() => window.print()}>
+                  <Printer size={17} /> Cetak Laporan PDF
+                </button>
+                <button className="primary" onClick={() => setModal(true)}>
+                  <Plus size={17} /> Catat Surat
+                </button>
+              </div>
             </div>
 
-            <div className="toolbar">
+            <div className="toolbar" style={{ flexWrap: 'wrap' }}>
               <div className="search">
                 <Search size={17} />
-                <input placeholder="Cari nomor, asal surat, atau perihal..." value={query} onChange={(e) => setQuery(e.target.value)} />
+                <input
+                  placeholder="Cari nomor, asal surat, atau perihal..."
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </div>
+              <div className="selectwrap">
+                <CalendarDays size={16} />
+                <select value={year} disabled={hasRange} onChange={(e) => setYear(Number(e.target.value))}>
+                  {years.map((y) => <option key={y} value={y}>{y}</option>)}
+                </select>
+                <ChevronDown size={15} />
+              </div>
+              <div className="selectwrap">
+                <select value={month} disabled={hasRange} onChange={(e) => setMonth(e.target.value)}>
+                  <option value="">Semua bulan</option>
+                  {MONTH_OPTS.map(([v, lbl]) => <option key={v} value={v}>{lbl}</option>)}
+                </select>
+                <ChevronDown size={15} />
               </div>
               <div className="selectwrap">
                 <ListFilter size={16} />
@@ -277,6 +378,16 @@ export default function SuratMasukPage() {
                 </select>
                 <ChevronDown size={15} />
               </div>
+              <span className="rangefields" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <input type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} aria-label="Dari tanggal" />
+                <span style={{ fontSize: '12px', color: '#64748b' }}>s/d</span>
+                <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} aria-label="Sampai tanggal" />
+                {hasRange && (
+                  <button type="button" className="iconbtn" title="Hapus rentang tanggal" onClick={() => { setDateFrom(''); setDateTo(''); }}>
+                    <X size={14} />
+                  </button>
+                )}
+              </span>
             </div>
 
             <div className="tablewrap">
@@ -320,6 +431,52 @@ export default function SuratMasukPage() {
               </table>
             </div>
           </div>
+
+          {/* Tampilan cetak Laporan PDF Surat Masuk (hanya muncul saat modal tidak terbuka) */}
+          {!selected && !modal && (
+            <div className="printarea archive-report-print">
+              <div className="printhead">
+                <img className="print-logo" src="/logo-ponorogo.png" alt="Logo Kabupaten Ponorogo" />
+                <div className="printhead-text">
+                  <b>PEMERINTAH KABUPATEN PONOROGO</b>
+                  <strong>KECAMATAN SAMPUNG</strong>
+                  <div>Jalan Sampung Raya Nomor 51, Sampung, Ponorogo, Jawa Timur 63454</div>
+                  <div>Telepon (0352) 7129052; Faksimile (0352) 7129052</div>
+                  <div>Laman sampung.ponorogo.go.id; Pos-el sampung@ponorogo.go.id</div>
+                </div>
+              </div>
+              <h2 style={{ textAlign: 'center', margin: '18px 0 4px' }}>LAPORAN SURAT MASUK</h2>
+              <p style={{ textAlign: 'center', margin: '0 0 16px' }}>
+                Kecamatan Sampung · Periode: {periodLabel}{filter !== 'Semua status' ? ` · ${filter}` : ''}
+              </p>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10pt' }}>
+                <thead>
+                  <tr>
+                    {['No.', 'No. Agenda / No. Surat', 'Tanggal Terima', 'Asal Surat', 'Perihal', 'Status'].map((h) => (
+                      <th key={h} style={{ border: '1px solid #333', padding: '6px', textAlign: 'center' }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedRows.length === 0 ? (
+                    <tr><td colSpan={6} style={{ border: '1px solid #333', padding: '8px', textAlign: 'center' }}>Belum ada data surat masuk.</td></tr>
+                  ) : sortedRows.map((l, i) => (
+                    <tr key={l.id}>
+                      <td style={{ border: '1px solid #333', padding: '6px', textAlign: 'center' }}>{i + 1}</td>
+                      <td style={{ border: '1px solid #333', padding: '6px' }}><b>{l.agenda_no}</b><br />{l.letter_no}</td>
+                      <td style={{ border: '1px solid #333', padding: '6px' }}>{fmt(l.received_date)}</td>
+                      <td style={{ border: '1px solid #333', padding: '6px' }}>{l.sender}</td>
+                      <td style={{ border: '1px solid #333', padding: '6px' }}>{l.subject}</td>
+                      <td style={{ border: '1px solid #333', padding: '6px', textAlign: 'center' }}>{l.status}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p style={{ textAlign: 'right', marginTop: '18px' }}>
+                Sampung, {new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}
+              </p>
+            </div>
+          )}
 
           {modal && (
             <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) closeModal(); }}>
