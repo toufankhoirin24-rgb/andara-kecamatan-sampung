@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase';
 // 'admin' = semua menu; 'outgoing_only' = hanya Surat Keluar; 'none' = belum diberi akses.
 // Ini hanya mengatur TAMPILAN. Pembatasan sebenarnya dijaga database (supabase/roles.sql).
 export type AppRole = 'admin' | 'outgoing_only' | 'none';
-const PAGES: Record<AppRole, string[]> = { admin: ['dashboard', 'letters', 'outgoing', 'archive'], outgoing_only: ['outgoing'], none: [] };
+const PAGES: Record<AppRole, string[]> = { admin: ['dashboard', 'letters', 'outgoing', 'archive', 'whatsapp'], outgoing_only: ['outgoing'], none: [] };
 export const canOpen = (role: AppRole, page: string) => PAGES[role].includes(page);
 export const homePage = (role: AppRole) => role === 'outgoing_only' ? 'outgoing' : 'dashboard';
 
