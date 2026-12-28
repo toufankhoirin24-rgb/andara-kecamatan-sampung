@@ -312,3 +312,20 @@
 
 /* Menghilangkan Garis Bawah di Menu Sidebar */
 .nav { text-decoration: none; }
+
+/* Persempit jarak antar baris tabel Surat Keluar */
+.outgoing-tablewrap th {
+  padding: 7px 10px;
+}
+.outgoing-tablewrap td {
+  padding: 6px 10px;
+  line-height: 1.3;
+}
+.outgoing-tablewrap .subline {
+  margin-top: 1px;
+}
+.outgoing-tablewrap .actions button,
+.outgoing-tablewrap .iconbtn {
+  width: 25px;
+  height: 25px;
+}
