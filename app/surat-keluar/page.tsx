@@ -430,7 +430,7 @@ export default function SuratKeluarPage() {
               </span>
             </div>
 
-            <div className="tablewrap">
+            <div className="tablewrap outgoing-tablewrap">
               <table>
                 <thead>
                   <tr>
