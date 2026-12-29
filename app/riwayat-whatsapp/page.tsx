@@ -1,14 +1,18 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { ChevronDown, ListFilter, MessageCircle, RefreshCw, Search } from 'lucide-react';
+import { ChevronDown, ListFilter, MessageCircle, RefreshCw, Search, Send } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import { type AgendaRecord, type WhatsAppLog, errMsg, fmt, localISO } from '../components/types';
 
+type UpcomingAgenda = AgendaRecord & { recipients?: string[] };
+
 export default function RiwayatWhatsappPage() {
   const [logs, setLogs] = useState<WhatsAppLog[]>([]);
-  const [upcoming, setUpcoming] = useState<(AgendaRecord & { recipients?: string[] })[]>([]);
+  const [upcoming, setUpcoming] = useState<UpcomingAgenda[]>([]);
   const [loading, setLoading] = useState(false);
+  const [sendingId, setSendingId] = useState<string | null>(null);
+  const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [statusFilter, setStatusFilter] = useState('Semua status');
   const [query, setQuery] = useState('');
@@ -71,6 +75,34 @@ export default function RiwayatWhatsappPage() {
     }
   }
 
+  async function sendReminderNow(agenda: UpcomingAgenda) {
+    if (!supabase) return;
+    setSendingId(agenda.id);
+    setError('');
+    setNotice('');
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+
+      const { data, error: fnErr } = await supabase.functions.invoke('kirim-pengingat-agenda', {
+        body: { agenda_id: agenda.id, force: true },
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+      if (fnErr) throw fnErr;
+
+      const summary =
+        data && typeof data === 'object' && 'message' in data
+          ? String((data as { message?: unknown }).message)
+          : `Pengingat untuk "${agenda.nama_kegiatan}" diproses.`;
+      setNotice(summary);
+      await loadData();
+    } catch (e) {
+      setError('Gagal mengirim pengingat sekarang: ' + errMsg(e));
+    } finally {
+      setSendingId(null);
+    }
+  }
+
   useEffect(() => {
     loadData();
   }, []);
@@ -93,6 +125,8 @@ export default function RiwayatWhatsappPage() {
       pageKey="whatsapp"
       title="Riwayat Pengiriman WhatsApp"
       crumb="Riwayat Pengiriman WhatsApp"
+      notice={notice}
+      onClearNotice={() => setNotice('')}
     >
       {() => (
         <div className="panel listing">
@@ -101,7 +135,7 @@ export default function RiwayatWhatsappPage() {
               <h3>Riwayat Pengiriman WhatsApp</h3>
               <p>{filteredLogs.length} catatan pengiriman ditemukan</p>
             </div>
-            <button className="secondary" onClick={loadData} disabled={loading}>
+            <button className="secondary" onClick={loadData} disabled={loading || sendingId !== null}>
               <RefreshCw size={16} /> {loading ? 'Memuat...' : 'Muat Ulang'}
             </button>
           </div>
@@ -137,26 +171,42 @@ export default function RiwayatWhatsappPage() {
                     <th>Tempat</th>
                     <th>Penerima</th>
                     <th>Status</th>
+                    <th>Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
                   {upcoming.length === 0 ? (
-                    <tr><td colSpan={5} className="empty">Tidak ada agenda mendatang yang menunggu pengiriman.</td></tr>
-                  ) : upcoming.map((a) => (
-                    <tr key={a.id}>
-                      <td className="subject">
-                        <b>{a.nama_kegiatan}</b>
-                        {a.keterangan && <small className="subline">{a.keterangan}</small>}
-                      </td>
-                      <td>
-                        {fmt(a.tanggal_kegiatan)}
-                        <small className="subline">{(a.waktu_kegiatan || '').slice(0, 5)} WIB</small>
-                      </td>
-                      <td>{a.tempat_kegiatan}</td>
-                      <td>{a.recipients && a.recipients.length ? a.recipients.join(', ') : '-'}</td>
-                      <td><span className="status pending">Belum dikirim</span></td>
-                    </tr>
-                  ))}
+                    <tr><td colSpan={6} className="empty">Tidak ada agenda mendatang yang menunggu pengiriman.</td></tr>
+                  ) : upcoming.map((a) => {
+                    const isSending = sendingId === a.id;
+                    const hasRecipients = Boolean(a.recipients && a.recipients.length > 0);
+                    return (
+                      <tr key={a.id}>
+                        <td className="subject">
+                          <b>{a.nama_kegiatan}</b>
+                          {a.keterangan && <small className="subline">{a.keterangan}</small>}
+                        </td>
+                        <td>
+                          {fmt(a.tanggal_kegiatan)}
+                          <small className="subline">{(a.waktu_kegiatan || '').slice(0, 5)} WIB</small>
+                        </td>
+                        <td>{a.tempat_kegiatan}</td>
+                        <td>{hasRecipients ? a.recipients!.join(', ') : '-'}</td>
+                        <td><span className="status pending">Belum dikirim</span></td>
+                        <td>
+                          <button
+                            type="button"
+                            className="primary"
+                            disabled={isSending || sendingId !== null || !hasRecipients}
+                            onClick={() => sendReminderNow(a)}
+                            title={hasRecipients ? 'Kirim pengingat WhatsApp sekarang' : 'Belum ada penerima'}
+                          >
+                            <Send size={14} /> {isSending ? 'Mengirim...' : 'Kirim Pengingat Sekarang'}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
