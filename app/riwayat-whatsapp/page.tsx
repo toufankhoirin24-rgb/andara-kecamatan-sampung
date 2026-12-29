@@ -82,40 +82,67 @@ export default function RiwayatWhatsappPage() {
   }
 
   async function sendReminderNow(agenda: UpcomingAgenda) {
-    if (!supabase) return;
-    setSendingId(agenda.id);
-    setError('');
-    setReloadError('');
-    setNotice('');
+  if (!supabase) return;
+  setSendingId(agenda.id);
+  setError('');
+  setReloadError('');
+  setNotice('');
 
-    let sentOk = false;
-    let summary = `Pengingat untuk "${agenda.nama_kegiatan}" sudah diproses.`;
+  let sentOk = false;
+  let summary = `Pengingat untuk "${agenda.nama_kegiatan}" sudah diproses.`;
 
+  try {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!supabaseUrl || !anonKey) {
+      throw new Error('Konfigurasi Supabase URL/Anon Key belum lengkap.');
+    }
+
+    const { data: sessionData } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+
+    const res = await fetch(`${supabaseUrl}/functions/v1/kirim-pengingat-agenda`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: anonKey,
+        Authorization: `Bearer ${accessToken || anonKey}`,
+      },
+      body: JSON.stringify({ agenda_id: agenda.id, force: true }),
+    });
+
+    const rawText = await res.text();
+    let parsed: any = null;
     try {
-      const { data, error: fnErr } = await supabase.functions.invoke('kirim-pengingat-agenda', {
-        body: { agenda_id: agenda.id, force: true },
-      });
-      if (fnErr) throw fnErr;
-
-      sentOk = true;
-      if (data && typeof data === 'object' && 'message' in data && data.message) {
-        summary = String(data.message);
-      }
-    } catch (e) {
-      setError('Gagal mengirim pengingat sekarang: ' + errMsg(e));
-    } finally {
-      setSendingId(null);
+      parsed = rawText ? JSON.parse(rawText) : null;
+    } catch {
+      parsed = null;
     }
 
-    const reloaded = await loadData({ preserveNotice: true });
-    if (sentOk) {
-      setNotice(
-        reloaded
-          ? summary
-          : summary + ' (Catatan: daftar belum sempat dimuat ulang otomatis, klik Muat Ulang.)'
-      );
+    if (!res.ok) {
+      const detail = parsed?.error || parsed?.message || rawText || `HTTP ${res.status}`;
+      throw new Error(detail);
     }
+
+    sentOk = true;
+    if (parsed && typeof parsed === 'object' && parsed.message) {
+      summary = String(parsed.message);
+    }
+  } catch (e) {
+    setError('Gagal mengirim pengingat sekarang: ' + errMsg(e));
+  } finally {
+    setSendingId(null);
   }
+
+  const reloaded = await loadData({ preserveNotice: true });
+  if (sentOk) {
+    setNotice(
+      reloaded
+        ? summary
+        : summary + ' (Catatan: daftar belum sempat dimuat ulang otomatis, klik Muat Ulang.)'
+    );
+  }
+}
 
   useEffect(() => {
     loadData();
