@@ -14,18 +14,22 @@ export default function RiwayatWhatsappPage() {
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [reloadError, setReloadError] = useState('');
   const [statusFilter, setStatusFilter] = useState('Semua status');
   const [query, setQuery] = useState('');
 
-  async function loadData() {
+  async function loadData(options?: { preserveNotice?: boolean }): Promise<boolean> {
     if (!supabase) {
       setLogs([]);
       setUpcoming([]);
-      setError('Riwayat WhatsApp memerlukan koneksi Supabase.');
-      return;
+      setReloadError('Riwayat WhatsApp memerlukan koneksi Supabase.');
+      return false;
     }
     setLoading(true);
-    setError('');
+    setReloadError('');
+    if (!options?.preserveNotice) {
+      setError('');
+    }
     try {
       const today = localISO(new Date());
       const [
@@ -68,8 +72,10 @@ export default function RiwayatWhatsappPage() {
         .filter((a) => a.status === 'Aktif' && a.pengingat_aktif && a.tanggal_kegiatan >= today && !sentAgendaIds.has(a.id))
         .map((a) => ({ ...a, recipients: recvMap.get(a.id) || [] }));
       setUpcoming(upcomingList);
+      return true;
     } catch (e) {
-      setError('Gagal memuat riwayat WhatsApp: ' + errMsg(e));
+      setReloadError('Gagal memuat ulang riwayat WhatsApp: ' + errMsg(e));
+      return false;
     } finally {
       setLoading(false);
     }
@@ -79,27 +85,35 @@ export default function RiwayatWhatsappPage() {
     if (!supabase) return;
     setSendingId(agenda.id);
     setError('');
+    setReloadError('');
     setNotice('');
-    try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const token = sessionData.session?.access_token;
 
+    let sentOk = false;
+    let summary = `Pengingat untuk "${agenda.nama_kegiatan}" sudah diproses.`;
+
+    try {
       const { data, error: fnErr } = await supabase.functions.invoke('kirim-pengingat-agenda', {
         body: { agenda_id: agenda.id, force: true },
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       });
       if (fnErr) throw fnErr;
 
-      const summary =
-        data && typeof data === 'object' && 'message' in data
-          ? String((data as { message?: unknown }).message)
-          : `Pengingat untuk "${agenda.nama_kegiatan}" diproses.`;
-      setNotice(summary);
-      await loadData();
+      sentOk = true;
+      if (data && typeof data === 'object' && 'message' in data && data.message) {
+        summary = String(data.message);
+      }
     } catch (e) {
       setError('Gagal mengirim pengingat sekarang: ' + errMsg(e));
     } finally {
       setSendingId(null);
+    }
+
+    const reloaded = await loadData({ preserveNotice: true });
+    if (sentOk) {
+      setNotice(
+        reloaded
+          ? summary
+          : summary + ' (Catatan: daftar belum sempat dimuat ulang otomatis, klik Muat Ulang.)'
+      );
     }
   }
 
@@ -135,7 +149,7 @@ export default function RiwayatWhatsappPage() {
               <h3>Riwayat Pengiriman WhatsApp</h3>
               <p>{filteredLogs.length} catatan pengiriman ditemukan</p>
             </div>
-            <button className="secondary" onClick={loadData} disabled={loading || sendingId !== null}>
+            <button className="secondary" onClick={() => loadData()} disabled={loading || sendingId !== null}>
               <RefreshCw size={16} /> {loading ? 'Memuat...' : 'Muat Ulang'}
             </button>
           </div>
@@ -156,6 +170,12 @@ export default function RiwayatWhatsappPage() {
           </div>
 
           {error && <div className="notice">{error}</div>}
+          {reloadError && (
+            <div className="notice" onClick={() => loadData()} style={{ cursor: 'pointer' }}>
+              <span>{reloadError}</span>
+              <span>Muat ulang</span>
+            </div>
+          )}
 
           <div style={{ marginBottom: '20px' }}>
             <h4 style={{ margin: '0 0 6px' }}>Agenda Akan Datang (Menunggu Pengiriman)</h4>
